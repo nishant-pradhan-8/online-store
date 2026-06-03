@@ -1,0 +1,16 @@
+@model OnlineStore.Models.ViewModels.ProductCardViewModel
+
+<article class="product-card">
+    <div class="product-card__image-wrap@(Model.TallImage ? " product-card__image-wrap--tall" : "")">
+        <img class="product-card__image" src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
+        @if (Model.ShowAddButton)
+        {
+            <button type="button" class="product-card__add" aria-label="Add @Model.ProductName to cart">+</button>
+        }
+    </div>
+    <p class="product-card__category">@Model.Category</p>
+    <div class="product-card__info">
+        <h3 class="product-card__name">@Model.ProductName</h3>
+        <p class="product-card__price">@Model.Price</p>
+    </div>
+</article>

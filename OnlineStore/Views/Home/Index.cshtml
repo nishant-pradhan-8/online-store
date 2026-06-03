@@ -1,0 +1,175 @@
+﻿@using OnlineStore.Models.ViewModels
+@{
+    ViewData["Title"] = "Home";
+
+    var heroProducts = new[]
+    {
+        new ProductCardViewModel
+        {
+            Category = "Cotton T Shirt",
+            ProductName = "Full Sleeve Zipper",
+            Price = "$ 199",
+            ImageUrl = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&h=600&fit=crop",
+            ImageAlt = "Full sleeve zipper cotton t-shirt"
+        },
+        new ProductCardViewModel
+        {
+            Category = "Cotton T Shirt",
+            ProductName = "Basic Slim Fit",
+            Price = "$ 199",
+            ImageUrl = "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&h=600&fit=crop",
+            ImageAlt = "Basic slim fit t-shirt with floral print"
+        },
+        new ProductCardViewModel
+        {
+            Category = "Cotton T Shirt",
+            ProductName = "Graphic Print Tee",
+            Price = "$ 179",
+            ImageUrl = "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&h=600&fit=crop",
+            ImageAlt = "Graphic print cotton t-shirt"
+        }
+    };
+
+    var newThisWeek = new[]
+    {
+        new ProductCardViewModel { Category = "T-Shirt", ProductName = "V-Neck T-Shirt", Price = "$ 100", ImageUrl = "https://images.unsplash.com/photo-1622445275463-afa2ab738c34?w=600&h=600&fit=crop", ImageAlt = "V-neck t-shirt in black", ShowAddButton = true },
+        new ProductCardViewModel { Category = "T-Shirt", ProductName = "Embroidered Oversized", Price = "$ 120", ImageUrl = "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600&h=600&fit=crop", ImageAlt = "Embroidered oversized shirt", ShowAddButton = true },
+        new ProductCardViewModel { Category = "Shirt", ProductName = "Short Sleeve Shirt", Price = "$ 110", ImageUrl = "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&h=600&fit=crop", ImageAlt = "Short sleeve casual shirt", ShowAddButton = true },
+        new ProductCardViewModel { Category = "Shirt", ProductName = "Long Sleeve Shirt", Price = "$ 130", ImageUrl = "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&h=600&fit=crop", ImageAlt = "Long sleeve button-down shirt", ShowAddButton = true }
+    };
+
+    var collections = new[]
+    {
+        new ProductCardViewModel { Category = "T-Shirt", ProductName = "V-Neck T-Shirt", Price = "$ 100", ImageUrl = "https://images.unsplash.com/photo-1503342395928-78917fd65d59?w=600&h=800&fit=crop", ImageAlt = "Model wearing v-neck t-shirt", ShowAddButton = true, TallImage = true },
+        new ProductCardViewModel { Category = "Shirt", ProductName = "Embroidered Oversized", Price = "$ 120", ImageUrl = "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&h=800&fit=crop", ImageAlt = "Model in embroidered oversized shirt", ShowAddButton = true, TallImage = true },
+        new ProductCardViewModel { Category = "Shirt", ProductName = "Short Sleeve Shirt", Price = "$ 110", ImageUrl = "https://images.unsplash.com/photo-1483985988355-763728fa4e93?w=600&h=800&fit=crop", ImageAlt = "Model in short sleeve shirt", ShowAddButton = true, TallImage = true },
+        new ProductCardViewModel { Category = "Shirt", ProductName = "Long Sleeve Shirt", Price = "$ 130", ImageUrl = "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=600&h=800&fit=crop", ImageAlt = "Model in long sleeve shirt", ShowAddButton = true, TallImage = true },
+        new ProductCardViewModel { Category = "T-Shirt", ProductName = "Basic Slim Fit", Price = "$ 99", ImageUrl = "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=600&h=800&fit=crop", ImageAlt = "Model in basic slim fit tee", ShowAddButton = true, TallImage = true },
+        new ProductCardViewModel { Category = "T-Shirt", ProductName = "Graphic Print Tee", Price = "$ 105", ImageUrl = "https://images.unsplash.com/photo-1529139578326-a303027c1d8b?w=600&h=800&fit=crop", ImageAlt = "Model in graphic print tee", ShowAddButton = true, TallImage = true }
+    };
+}
+
+<!-- Hero -->
+<section class="hero" aria-labelledby="hero-heading">
+    <div class="hero__inner">
+        <div class="hero__content">
+            <h1 id="hero-heading" class="hero__title">NEW<br />COLLECTION</h1>
+            <p class="hero__subtitle">
+                <span>Summer</span>
+                <span>2024</span>
+            </p>
+        </div>
+
+        <div class="hero__images" aria-hidden="true">
+            <img class="hero__image" src="https://images.unsplash.com/photo-1509631179647-0177331693ae?w=500&h=650&fit=crop" alt="" />
+            <img class="hero__image" src="https://images.unsplash.com/photo-1488161628813-04466f872be2?w=500&h=650&fit=crop" alt="" />
+        </div>
+
+        <div class="hero__carousel" aria-label="Featured products">
+            @foreach (var product in heroProducts)
+            {
+                @await Html.PartialAsync("_ProductCard", product)
+            }
+        </div>
+
+        <div class="hero__actions">
+            <a href="#" class="btn-shop">
+                Go To Shop
+                <span class="btn-shop__arrow" aria-hidden="true"></span>
+            </a>
+            <div class="carousel-controls" aria-label="Hero carousel controls">
+                <button type="button" class="carousel-btn" aria-label="Previous">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18L9 12L15 6" /></svg>
+                </button>
+                <button type="button" class="carousel-btn" aria-label="Next">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18L15 12L9 6" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- New This Week -->
+<section class="section" aria-labelledby="new-week-heading">
+    <div class="section-header">
+        <h2 id="new-week-heading" class="section-header__title">
+            NEW THIS WEEK
+            <span class="section-header__count">(50)</span>
+        </h2>
+        <a href="#" class="section-header__link">See All</a>
+    </div>
+
+    <div class="product-row product-row--new" aria-label="New this week products">
+        @foreach (var product in newThisWeek)
+        {
+            @await Html.PartialAsync("_ProductCard", product)
+        }
+    </div>
+
+    <div class="section-controls">
+        <button type="button" class="carousel-btn carousel-btn--new-prev" aria-label="Previous products">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18L9 12L15 6" /></svg>
+        </button>
+        <button type="button" class="carousel-btn carousel-btn--new-next" aria-label="Next products">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18L15 12L9 6" /></svg>
+        </button>
+    </div>
+</section>
+
+<!-- Collections -->
+<section class="section" aria-labelledby="collections-heading">
+    <div class="collections-header">
+        <h2 id="collections-heading" class="collections-header__title">
+            <span>XIV</span>
+            <span>COLLECTIONS</span>
+            <span>23-24</span>
+        </h2>
+
+        <div class="collections-toolbar">
+            <nav class="filter-tabs" aria-label="Filter by category">
+                <a href="#" class="active">All</a>
+                <a href="#">Men</a>
+                <a href="#">Women</a>
+                <a href="#">Kids</a>
+            </nav>
+
+            <div class="sort-controls">
+                <button type="button">Filter</button>
+                <button type="button">
+                    Sort by
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9L12 15L18 9" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="product-grid" aria-label="Collection products">
+        @foreach (var product in collections)
+        {
+            @await Html.PartialAsync("_ProductCard", product)
+        }
+    </div>
+
+    <div class="btn-more">
+        <button type="button" aria-label="Load more products">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9L12 15L18 9" /></svg>
+        </button>
+    </div>
+</section>
+
+<!-- Our Approach -->
+<section class="approach" aria-labelledby="approach-heading">
+    <h2 id="approach-heading" class="approach__title">OUR APPROACH TO<br />FASHION DESIGN</h2>
+    <p class="approach__text">
+        At XIV QR, we blend timeless craftsmanship with modern minimalism.
+        Each piece is designed to elevate everyday wear — refined silhouettes,
+        premium fabrics, and thoughtful details that speak for themselves.
+    </p>
+
+    <div class="approach__gallery" aria-label="Brand lifestyle gallery">
+        <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=400&h=550&fit=crop" alt="Fashion editorial portrait" loading="lazy" />
+        <img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=400&h=550&fit=crop" alt="Model in minimalist outfit" loading="lazy" />
+        <img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=550&fit=crop" alt="Clothing rack editorial" loading="lazy" />
+        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=550&fit=crop" alt="Street style fashion shot" loading="lazy" />
+    </div>
+</section>

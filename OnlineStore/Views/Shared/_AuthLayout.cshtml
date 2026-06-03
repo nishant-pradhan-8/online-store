@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - XIV QR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="auth-body">
+    <div class="auth-page">
+        <header class="auth-header">
+            <a href="/" class="auth-logo" aria-label="XIV QR Home">
+                <svg class="logo-diamond" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M14 2L26 14L14 26L2 14L14 2Z" fill="#000000" />
+                    <path d="M14 2L14 26L2 14L14 2Z" fill="#E8E8E8" />
+                </svg>
+                <span class="auth-logo__text">XIV QR</span>
+            </a>
+        </header>
+
+        <main class="auth-main" role="main">
+            @if (TempData["SuccessMessage"] is string successMessage)
+            {
+                <div class="auth-alert auth-alert--success" role="status">@successMessage</div>
+            }
+            @if (TempData["ErrorMessage"] is string errorMessage)
+            {
+                <div class="auth-alert auth-alert--error" role="alert">@errorMessage</div>
+            }
+
+            @RenderBody()
+        </main>
+
+        <footer class="auth-footer">
+            <p>&copy; 2024 XIV QR — All rights reserved</p>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
