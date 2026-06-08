@@ -1,7 +1,7 @@
 @model OnlineStore.ViewModels.ProductListItemViewModel
 
 <article class="product-list-card">
-    <a href="#" class="product-list-card__media">
+    <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.ProductId" class="product-list-card__media">
         <img class="product-list-card__image" src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
     </a>
     <div class="product-list-card__meta">
@@ -14,7 +14,7 @@
     </div>
     <div class="product-list-card__info">
         <h2 class="product-list-card__name">
-            <a href="#">@Model.ProductName</a>
+            <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.ProductId">@Model.ProductName</a>
         </h2>
         <p class="product-list-card__price">@Model.Price</p>
     </div>

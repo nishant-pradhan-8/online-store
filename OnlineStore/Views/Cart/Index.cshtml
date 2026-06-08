@@ -1,0 +1,106 @@
+@model OnlineStore.ViewModels.CartIndexViewModel
+@{
+    ViewData["Title"] = "Shopping Bag";
+    var subtotal = Model.Items.Sum(i => i.UnitPrice * i.Quantity);
+    var total = subtotal + Model.Shipping;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+
+<div class="cart-page">
+    <div class="cart-page__layout">
+        <div class="cart-main">
+            <div class="cart-tabs" role="tablist" aria-label="Cart sections">
+                <button type="button"
+                        class="cart-tabs__tab is-active"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="cart-panel-bag"
+                        id="cart-tab-bag"
+                        data-tab="bag">
+                    Shopping Bag
+                </button>
+                <button type="button"
+                        class="cart-tabs__tab"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="cart-panel-favourites"
+                        id="cart-tab-favourites"
+                        data-tab="favourites">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M12 21s-8-4.5-8-11.5a5.5 5.5 0 0 1 9.5-3.8A5.5 5.5 0 0 1 20 9.5C20 16.5 12 21 12 21Z" />
+                    </svg>
+                    Favourites
+                </button>
+            </div>
+
+            <div class="cart-panels">
+                <div class="cart-panel is-active"
+                     role="tabpanel"
+                     id="cart-panel-bag"
+                     aria-labelledby="cart-tab-bag">
+                    @if (Model.Items.Count > 0)
+                    {
+                        <div class="cart-items" id="cart-items">
+                            @foreach (var item in Model.Items)
+                            {
+                                @await Html.PartialAsync("_CartItem", item)
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="cart-empty">Your shopping bag is empty.</p>
+                    }
+                </div>
+
+                <div class="cart-panel"
+                     role="tabpanel"
+                     id="cart-panel-favourites"
+                     aria-labelledby="cart-tab-favourites"
+                     hidden>
+                    <p class="cart-empty">You have no saved favourites yet.</p>
+                </div>
+            </div>
+        </div>
+
+        <aside class="cart-summary" aria-label="Order summary">
+            <h2 class="cart-summary__title">Order Summary</h2>
+
+            <dl class="cart-summary__rows">
+                <div class="cart-summary__row">
+                    <dt>Subtotal</dt>
+                    <dd id="cart-subtotal" data-value="@subtotal">$@subtotal.ToString("0")</dd>
+                </div>
+                <div class="cart-summary__row">
+                    <dt>Shipping</dt>
+                    <dd id="cart-shipping" data-value="@Model.Shipping">$@Model.Shipping.ToString("0")</dd>
+                </div>
+            </dl>
+
+            <div class="cart-summary__divider" aria-hidden="true"></div>
+
+            <dl class="cart-summary__rows cart-summary__rows--total">
+                <div class="cart-summary__row">
+                    <dt>Total (Tax Incl.)</dt>
+                    <dd id="cart-total" data-value="@total">$@total.ToString("0")</dd>
+                </div>
+            </dl>
+
+            <label class="cart-summary__terms">
+                <input type="checkbox" id="cart-terms" />
+                <span>I agree to the <a href="#">Terms and Conditions</a></span>
+            </label>
+
+            <button type="button" class="cart-summary__checkout" id="cart-checkout" disabled>
+                Continue
+            </button>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/cart.js" type="module" asp-append-version="true"></script>
+}

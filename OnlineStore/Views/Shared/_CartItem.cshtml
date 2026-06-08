@@ -1,0 +1,49 @@
+@model OnlineStore.ViewModels.CartItemViewModel
+
+<article class="cart-item" data-cart-item-id="@Model.CartItemId" data-unit-price="@Model.UnitPrice">
+    <div class="cart-item__body">
+        <div class="cart-item__media">
+            <button type="button" class="cart-item__remove" aria-label="Remove @Model.ProductName from cart">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+            </button>
+            <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.ProductId">
+                <img src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
+            </a>
+            <button type="button" class="cart-item__favourite" aria-label="Save @Model.ProductName to favourites">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M12 21s-8-4.5-8-11.5a5.5 5.5 0 0 1 9.5-3.8A5.5 5.5 0 0 1 20 9.5C20 16.5 12 21 12 21Z" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="cart-item__controls">
+            <span class="cart-item__size" aria-label="Size @Model.Size">@Model.Size</span>
+            <span class="cart-item__color" style="background-color: @Model.ColorHex;" aria-label="Color @Model.ColorName"></span>
+
+            <div class="cart-item__qty" role="group" aria-label="Quantity">
+                <button type="button" class="cart-item__qty-btn" data-action="increase" aria-label="Increase quantity">+</button>
+                <span class="cart-item__qty-value" aria-live="polite">@Model.Quantity</span>
+                <button type="button" class="cart-item__qty-btn" data-action="decrease" aria-label="Decrease quantity">−</button>
+            </div>
+
+            <button type="button" class="cart-item__refresh" aria-label="Update @Model.ProductName">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <path d="M21 3v6h-6" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="cart-item__details">
+        <span class="cart-item__category">@Model.Category</span>
+        <div class="cart-item__info">
+            <h2 class="cart-item__name">
+                <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.ProductId">@Model.ProductName</a>
+            </h2>
+            <p class="cart-item__price">@Model.PriceDisplay</p>
+        </div>
+    </div>
+</article>

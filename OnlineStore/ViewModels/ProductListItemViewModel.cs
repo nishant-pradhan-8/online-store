@@ -2,6 +2,7 @@ namespace OnlineStore.ViewModels;
 
 public class ProductListItemViewModel
 {
+    public int ProductId { get; set; }
     public string Category { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string Price { get; set; } = string.Empty;
