@@ -1,6 +1,6 @@
 using OnlineStore.Models;
 
-namespace OnlineStore.DAL;
+namespace OnlineStore.Repositories;
 
 public interface IUserRepository
 {

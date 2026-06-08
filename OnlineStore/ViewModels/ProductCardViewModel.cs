@@ -1,4 +1,4 @@
-namespace OnlineStore.Models.ViewModels;
+namespace OnlineStore.ViewModels;
 
 public class ProductCardViewModel
 {

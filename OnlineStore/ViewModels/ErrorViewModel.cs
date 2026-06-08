@@ -1,4 +1,4 @@
-namespace OnlineStore.Models;
+namespace OnlineStore.ViewModels;
 
 public class ErrorViewModel
 {

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace OnlineStore.Models.ViewModels;
+namespace OnlineStore.ViewModels;
 
 public class RegisterViewModel
 {

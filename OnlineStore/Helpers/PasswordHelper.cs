@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
-using OnlineStore.Models;
 using System.Security.Cryptography;
 
 namespace OnlineStore.Helpers;

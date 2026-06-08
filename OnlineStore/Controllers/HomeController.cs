@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using OnlineStore.Models;
+using OnlineStore.ViewModels;
 
 namespace OnlineStore.Controllers;
 

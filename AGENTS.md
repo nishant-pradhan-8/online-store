@@ -7,10 +7,11 @@
 
 ## Project Overview
 
-**Application Name:** ElevenStore
-**Type:** Mobile Web Application — Online Clothing Shop  
-**Technology Stack:** ASP.NET MVC 5, C#, SQL Server Express, Razor Views, HTML5, CSS3, JavaScript  
+**Application Name:** ElevenStore (UI brand: XIV QR)
+**Type:** Mobile Web Application — Online Clothing Shop
+**Technology Stack:** ASP.NET Core MVC 10, C#, SQL Server, Entity Framework Core, Razor Views, HTML5, CSS3, JavaScript
 **Target:** Mobile browser on any device; must also work on desktop browsers (Chrome, Edge, Firefox, Opera)
+**Runtime:** .NET 10 (`net10.0`), minimal hosting model via `Program.cs`
 
 ---
 
@@ -64,23 +65,29 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 
 ## Technical Requirements (All Mandatory)
 
-### ASP.NET MVC 5 & C#
-- Use **ASP.NET MVC 5** (not Web Forms, not Blazor, not Core/6/7/8)
-- Use **ASP.NET Forms Authentication** configured in `web.config`
+### ASP.NET MVC 10 & C#
+- Use **ASP.NET Core MVC 10** on **.NET 10**
+- Use **SQL Server** as the database, accessed via **Entity Framework Core**
+- Configure the app in `Program.cs` (not `web.config`)
+- Fulfill the assignment's **Forms Authentication** requirement using **Cookie Authentication** with claims (`AddAuthentication().AddCookie()` in `Program.cs`, `HttpContext.SignInAsync` / `SignOutAsync` in controllers)
 - Use `[Authorize]` attribute on member-only controllers/actions
 - Use `[Authorize(Roles = "Admin")]` on all Admin controller actions
 - Use **Razor View Engine** (`.cshtml` files) for all views
-- Use **Partial Views** (`_ProductCard.cshtml`, `_StarRating.cshtml`, `_NavigationMenu.cshtml`) as the MVC equivalent of User Controls
-- Use **Layout Pages** (`_Layout.cshtml`, `_AdminLayout.cshtml`) as the MVC equivalent of Master Pages
+- Use **Layout Pages** (`_Layout.cshtml`, `_AdminLayout.cshtml`)
 - Use **View Models** — never pass raw model/entity objects directly to views
 - Use **Data Annotations** on ViewModels for server-side validation (`[Required]`, `[EmailAddress]`, `[StringLength]`, `[Range]`, `[Compare]`)
 - Use **HTML Helpers** or **Tag Helpers** in Razor views for form fields
 - Send **email notification** on order confirmation using `System.Net.Mail.SmtpClient`
 
+### Database & Configuration
+- Connection string key: `DefaultConnection` in `appsettings.json`
+- Store secrets (passwords, SMTP credentials) in **User Secrets** (development) or **environment variables** (production) — never commit real credentials
+- Apply schema changes via EF Core migrations (`dotnet ef migrations add`, `dotnet ef database update`)
+- `OnlineStoreDbContext` lives in `Data/`; seed admin user via `DbInitializer`
 
 ### Frontend
 - Use standard **HTML5** elements — no proprietary plugins or ActiveX
-- Use **CSS ** — mobile-first responsive design
+- Use **CSS** — mobile-first responsive design
 - Use standard **JavaScript / ECMAScript** for client-side interactions
 - Must be viewable on **Chrome, Edge, Firefox, Opera** on any OS
 - Must be viewable on **any mobile device browser** without a native app
@@ -125,8 +132,8 @@ Feedback    (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment
 ### ViewModel Rules
 - Every view must have a corresponding strongly-typed ViewModel
 - Never use `ViewBag` or `ViewData` as the primary data carrier — use ViewModels
-- `ViewBag` is only acceptable for small supplementary data (e.g. dropdown lists)
-- ViewModels live in `Models/ViewModels/` — entities live in `Models/Entities/`
+- `ViewBag` is only acceptable for small supplementary data (e.g. dropdown lists, `returnUrl`)
+- ViewModels live in `ViewModels/` — entities live in `Models/`
 - ViewModels use Data Annotations for validation
 
 ---
@@ -137,11 +144,11 @@ Feedback    (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment
 - Use CSS variables for brand colors:
 ```css
 :root {
-  --primary:       #1a1a2e;
-  --accent:        #e94560;
-  --light:         #f5f5f5;
-  --text:          #333333;
-  --border-radius: 8px;
+  --primary: #000000;
+  --accent: #4a6cf7;
+  --light: #f2f2f2;
+  --text: #000000;
+  --border-radius: 4px;
 }
 ```
 - No inline styles except for truly dynamic values set by JavaScript
@@ -150,20 +157,222 @@ Feedback    (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment
 
 ---
 
-## Session Management
+## Authentication Management
 
-After login, store these in Session (via `SessionHelper.cs`):
+In ASP.NET Core MVC 10, user identity is stored in an **authentication cookie** with claims — not in server session or legacy `FormsAuthentication`.
+
+After login, issue claims in `AccountController.SignInUserAsync`:
+
 ```csharp
-Session["UserID"]       = user.UserID;       // int
-Session["Username"]     = user.Username;     // string
-Session["UserRole"]     = user.Role;         // "Admin" or "Member"
-Session["FullName"]     = user.FullName;     // string
+new Claim(ClaimTypes.NameIdentifier, user.UserID.ToString())
+new Claim(ClaimTypes.Name, user.Username)
+new Claim(ClaimTypes.Role, user.Role)
+new Claim(ClaimTypes.GivenName, user.FullName)
 ```
 
-On logout:
+Read the current user anywhere via `ClaimsHelper` (in `Helpers/ClaimsHelper.cs`):
+
 ```csharp
-Session.Clear();
-Session.Abandon();
-FormsAuthentication.SignOut();
+ClaimsHelper.GetUserId(User)      // int?
+ClaimsHelper.GetUsername(User)    // string?
+ClaimsHelper.GetFullName(User)    // string?
+ClaimsHelper.GetRole(User)        // string?
+ClaimsHelper.IsAdmin(User)        // bool
+```
+
+Or directly: `User.FindFirstValue(ClaimTypes.NameIdentifier)`, `User.IsInRole("Admin")`.
+
+On logout (fulfills assignment "sign out" requirement):
+
+```csharp
+await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 return RedirectToAction("Login", "Account");
 ```
+
+Passwords are hashed with PBKDF2 via `PasswordHelper` — never store plain text.
+
+---
+
+## Project Structure Standards
+
+The project must follow this structure:
+
+```
+Controllers/
+Services/
+Repositories/
+Data/
+Helpers/
+Models/
+ViewModels/
+Views/
+wwwroot/
+Migrations/
+```
+
+### Layer Responsibilities
+
+#### Controllers
+
+Controllers handle HTTP requests and responses only.
+
+Controllers must:
+
+* Validate ModelState
+* Call Services
+* Return Views or Redirects
+* Set TempData messages
+
+Controllers must NOT:
+
+* Contain business logic
+* Access Entity Framework DbContext directly
+* Execute SQL queries
+
+#### Services
+
+Services contain business logic and application workflows.
+
+Each service is a pair of files: `IServiceName.cs` + `ServiceName.cs`.
+
+Keep services simple — avoid extra abstraction layers. Co-locate small result types (e.g. `AuthResult`) in the same file as the interface **only when** a method must return multiple related values (success, message, data). Do not create separate result/response files unless the type is shared across multiple services.
+
+Examples:
+
+* AuthService
+* ProductService
+* OrderService
+* CartService
+* FeedbackService
+
+Services may:
+
+* Validate business rules
+* Coordinate multiple repositories
+* Handle checkout logic
+* Handle order status transitions
+
+Services must NOT:
+
+* Render views
+* Contain UI-specific logic
+
+#### Repositories
+
+Repositories contain data-access logic only.
+
+Each repository is a pair of files: `IRepositoryName.cs` + `RepositoryName.cs`.
+
+Examples:
+
+* UserRepository
+* ProductRepository
+* OrderRepository
+
+Repositories may:
+
+* Query Entity Framework
+* Perform CRUD operations
+* Return entities
+
+Repositories must NOT:
+
+* Contain business rules
+* Perform authorization checks
+* Manage UI concerns
+
+#### Data
+
+Contains:
+
+* `OnlineStoreDbContext`
+* Entity Framework configurations
+* Database initialization and seed logic (`DbInitializer`)
+
+### Entity and ViewModel Separation
+
+Entities live in `Models/`:
+
+```
+User
+Product
+Category
+Order
+OrderItem
+Feedback
+ProductVariant
+Cart
+```
+
+ViewModels live in `ViewModels/`:
+
+```
+LoginViewModel
+RegisterViewModel
+ProfileViewModel
+CheckoutViewModel
+ProductDetailViewModel
+OrderHistoryViewModel
+FeedbackViewModel
+```
+
+Rules:
+
+* Never pass Entity objects directly to Views.
+* Always map Entities to ViewModels.
+* Every View must be strongly typed to a ViewModel.
+
+### Dependency Flow
+
+Dependencies must flow in this direction only:
+
+```
+Controller
+    ↓
+Service
+    ↓
+Repository
+    ↓
+DbContext
+```
+
+Repositories must not call Services.
+
+Controllers must not call Repositories directly unless explicitly approved.
+
+Register all services and repositories in `Program.cs` with `AddScoped`.
+
+### Naming Conventions
+
+Interfaces:
+
+```
+IUserRepository
+IAuthService
+IOrderRepository
+IOrderService
+```
+
+Implementations:
+
+```
+UserRepository
+AuthService
+OrderRepository
+OrderService
+```
+
+### Future Refactoring Rule
+
+Do not introduce new BLL or DAL folders.
+
+Use:
+
+* Services = business logic
+* Repositories = data access
+
+for all new development.
+
+### JavaScript Standards
+
+All newly written JavaScript should follow modern ECMAScript practices (ES modules, `const`/`let`, arrow functions) unless compatibility requirements explicitly prevent it.

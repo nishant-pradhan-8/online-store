@@ -2,22 +2,15 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using OnlineStore.BLL;
-using OnlineStore.Helpers;
-using OnlineStore.Models.ViewModels;
+using OnlineStore.Models;
+using OnlineStore.Services;
+using OnlineStore.ViewModels;
 using System.Security.Claims;
 
 namespace OnlineStore.Controllers;
 
-public class AccountController : Controller
+public class AccountController(IAuthService authService) : Controller
 {
-    private readonly IAuthService _authService;
-
-    public AccountController(IAuthService authService)
-    {
-        _authService = authService;
-    }
-
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
@@ -37,25 +30,23 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var (success, user, errorMessage) = await _authService.LoginAsync(model);
+        var result = await authService.LoginAsync(model);
 
-        if (!success || user is null)
+        if (!result.Success || result.User is null)
         {
-            ModelState.AddModelError(string.Empty, errorMessage ?? "Invalid username or password.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Invalid username or password.");
             return View(model);
         }
 
-        await SignInUserAsync(user);
-        SessionHelper.SetUserSession(HttpContext.Session, user);
-
-        return RedirectAfterLogin(user, returnUrl);
+        await SignInUserAsync(result.User);
+        return RedirectToLocal(returnUrl);
     }
 
     [HttpGet]
     public IActionResult Register()
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction(nameof(HomeController.Index), "Home");
 
         return View(new RegisterViewModel());
     }
@@ -67,19 +58,18 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var (success, user, errorMessage) = await _authService.RegisterAsync(model);
+        var result = await authService.RegisterAsync(model);
 
-        if (!success || user is null)
+        if (!result.Success || result.User is null)
         {
-            ModelState.AddModelError(string.Empty, errorMessage ?? "Registration failed.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Registration failed.");
             return View(model);
         }
 
-        await SignInUserAsync(user);
-        SessionHelper.SetUserSession(HttpContext.Session, user);
+        await SignInUserAsync(result.User);
 
         TempData["SuccessMessage"] = "Welcome to XIV QR! Your account has been created.";
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
     [HttpPost]
@@ -87,20 +77,19 @@ public class AccountController : Controller
     [Authorize]
     public async Task<IActionResult> Logout()
     {
-        SessionHelper.ClearUserSession(HttpContext.Session);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return RedirectToAction("Login");
+        return RedirectToAction(nameof(Login));
     }
 
-    private async Task SignInUserAsync(Models.User user)
+    private async Task SignInUserAsync(User user)
     {
-        var claims = new List<Claim>
-        {
+        Claim[] claims =
+        [
             new(ClaimTypes.NameIdentifier, user.UserID.ToString()),
             new(ClaimTypes.Name, user.Username),
             new(ClaimTypes.Role, user.Role),
-            new("FullName", user.FullName)
-        };
+            new(ClaimTypes.GivenName, user.FullName)
+        ];
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         var principal = new ClaimsPrincipal(identity);
@@ -115,22 +104,11 @@ public class AccountController : Controller
             });
     }
 
-    private IActionResult RedirectAfterLogin(Models.User user, string? returnUrl)
-    {
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
-
-        if (user.Role == "Admin")
-            return RedirectToAction("Index", "Home");
-
-        return RedirectToAction("Index", "Home");
-    }
-
     private IActionResult RedirectToLocal(string? returnUrl)
     {
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 }
