@@ -1,0 +1,101 @@
+<aside class="products-filters" aria-label="Product filters">
+    <h2 class="products-filters__title">Filters</h2>
+
+    <div class="filter-group filter-group--size">
+        <h3 class="filter-group__heading">Size</h3>
+        <div class="filter-size" role="group" aria-label="Filter by size">
+            @foreach (var size in new[] { "XS", "S", "M", "L", "XL", "2X" })
+            {
+                <button type="button" class="filter-size__btn" data-size="@size">@size</button>
+            }
+        </div>
+    </div>
+
+    <div class="filter-group filter-group--accordion is-open">
+        <button type="button" class="filter-accordion__trigger" aria-expanded="true" aria-controls="filter-availability">
+            Availability
+            <svg class="filter-accordion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="filter-availability" class="filter-accordion__panel">
+            <label class="filter-check">
+                <input type="checkbox" name="availability" value="in-stock" checked />
+                <span class="filter-check__label">Availability</span>
+                <span class="filter-check__count">(450)</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="availability" value="out-of-stock" />
+                <span class="filter-check__label">Out Of Stock</span>
+                <span class="filter-check__count">(18)</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="filter-group filter-group--accordion">
+        <button type="button" class="filter-accordion__trigger" aria-expanded="false" aria-controls="filter-category">
+            Category
+            <svg class="filter-accordion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="filter-category" class="filter-accordion__panel" hidden>
+            <label class="filter-check">
+                <input type="checkbox" name="category" value="men" />
+                <span class="filter-check__label">Men</span>
+                <span class="filter-check__count">(120)</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="category" value="women" />
+                <span class="filter-check__label">Women</span>
+                <span class="filter-check__count">(186)</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="category" value="kids" />
+                <span class="filter-check__label">Kids</span>
+                <span class="filter-check__count">(72)</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="category" value="accessories" />
+                <span class="filter-check__label">Accessories</span>
+                <span class="filter-check__count">(45)</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="filter-group filter-group--accordion">
+        <button type="button" class="filter-accordion__trigger" aria-expanded="false" aria-controls="filter-price">
+            Price Range
+            <svg class="filter-accordion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="filter-price" class="filter-accordion__panel" hidden>
+            <label class="filter-check">
+                <input type="checkbox" name="price" value="0-50" />
+                <span class="filter-check__label">Under $ 50</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="price" value="50-100" />
+                <span class="filter-check__label">$ 50 – $ 100</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="price" value="100-200" />
+                <span class="filter-check__label">$ 100 – $ 200</span>
+            </label>
+            <label class="filter-check">
+                <input type="checkbox" name="price" value="200+" />
+                <span class="filter-check__label">Over $ 200</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="filter-group filter-group--accordion">
+        <button type="button" class="filter-accordion__trigger" aria-expanded="false" aria-controls="filter-color">
+            Color
+            <svg class="filter-accordion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="filter-color" class="filter-accordion__panel" hidden>
+            <div class="filter-colors" role="group" aria-label="Filter by color">
+                @foreach (var color in new[] { ("#000000", "Black"), ("#ffffff", "White"), ("#c4a882", "Beige"), ("#4a6cf7", "Blue"), ("#8b4513", "Brown"), ("#808080", "Grey") })
+                {
+                    <button type="button" class="filter-colors__btn" style="background-color: @color.Item1;" aria-label="@color.Item2" data-color="@color.Item2"></button>
+                }
+            </div>
+        </div>
+    </div>
+</aside>

@@ -1,0 +1,21 @@
+@model OnlineStore.ViewModels.ProductListItemViewModel
+
+<article class="product-list-card">
+    <a href="#" class="product-list-card__media">
+        <img class="product-list-card__image" src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
+    </a>
+    <div class="product-list-card__meta">
+        <span class="product-list-card__category">@Model.Category</span>
+        <span class="product-list-card__swatch" style="background-color: @Model.ColorHex;" aria-hidden="true"></span>
+        @if (Model.AdditionalColors > 0)
+        {
+            <span class="product-list-card__colors">+@Model.AdditionalColors</span>
+        }
+    </div>
+    <div class="product-list-card__info">
+        <h2 class="product-list-card__name">
+            <a href="#">@Model.ProductName</a>
+        </h2>
+        <p class="product-list-card__price">@Model.Price</p>
+    </div>
+</article>

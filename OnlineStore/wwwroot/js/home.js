@@ -28,23 +28,47 @@ const initCarousel = (rowSelector, prevSelector, nextSelector) => {
   next?.addEventListener('click', () => scrollRow(row, 'next'));
 };
 
-const initFilterTabs = () => {
-  const tabList = document.querySelector('.filter-tabs');
-  if (!(tabList instanceof HTMLElement)) return;
+const initHeroBanner = () => {
+  const banner = document.querySelector('.hero-banner');
+  if (!(banner instanceof HTMLElement)) return;
 
-  tabList.addEventListener('click', (event) => {
-    const tab = event.target instanceof Element ? event.target.closest('a') : null;
-    if (!tab || !tabList.contains(tab)) return;
+  const slides = [...banner.querySelectorAll('.hero-banner__slide')];
+  const prev = banner.querySelector('.hero-banner__nav--prev');
+  const next = banner.querySelector('.hero-banner__nav--next');
 
-    event.preventDefault();
-    tabList.querySelectorAll('a.active').forEach((activeTab) => activeTab.classList.remove('active'));
-    tab.classList.add('active');
+  if (slides.length === 0) return;
+
+  let currentIndex = slides.findIndex((slide) => slide.classList.contains('hero-banner__slide--active'));
+  if (currentIndex < 0) currentIndex = 0;
+
+  const showSlide = (index) => {
+    currentIndex = (index + slides.length) % slides.length;
+
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('hero-banner__slide--active', i === currentIndex);
+    });
+  };
+
+  prev?.addEventListener('click', () => showSlide(currentIndex - 1));
+  next?.addEventListener('click', () => showSlide(currentIndex + 1));
+};
+
+const initMobileNav = () => {
+  const menuBtn = document.querySelector('.menu-btn');
+  const nav = document.querySelector('.main-nav');
+
+  if (!(menuBtn instanceof HTMLButtonElement) || !(nav instanceof HTMLElement)) return;
+
+  menuBtn.addEventListener('click', () => {
+    const isOpen = nav.classList.toggle('is-open');
+    menuBtn.setAttribute('aria-expanded', String(isOpen));
   });
 };
 
 const initHomePage = () => {
   initCarousel('.product-row--new', '.carousel-btn--new-prev', '.carousel-btn--new-next');
-  initFilterTabs();
+  initHeroBanner();
+  initMobileNav();
 };
 
 initHomePage();

@@ -1,0 +1,12 @@
+@model OnlineStore.ViewModels.CategoryCardViewModel
+
+<a href="#" class="category-card" aria-label="Shop @Model.Name">
+    <div class="category-card__image-wrap">
+        <img class="category-card__image" src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
+    </div>
+    <div class="category-card__info">
+        <h3 class="category-card__name">@Model.Name</h3>
+        <p class="category-card__count">@Model.ProductCount items</p>
+    </div>
+    <span class="category-card__arrow" aria-hidden="true"></span>
+</a>
