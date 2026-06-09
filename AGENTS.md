@@ -159,39 +159,49 @@ Feedback    (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment
 
 ## Authentication Management
 
-In ASP.NET Core MVC 10, user identity is stored in an **authentication cookie** with claims — not in server session or legacy `FormsAuthentication`.
+In this project, user identity is stored in **ASP.NET Core Session** — not in authentication cookies or claims.
 
-After login, issue claims in `AccountController.SignInUserAsync`:
-
-```csharp
-new Claim(ClaimTypes.NameIdentifier, user.UserID.ToString())
-new Claim(ClaimTypes.Name, user.Username)
-new Claim(ClaimTypes.Role, user.Role)
-new Claim(ClaimTypes.GivenName, user.FullName)
-```
-
-Read the current user anywhere via `ClaimsHelper` (in `Helpers/ClaimsHelper.cs`):
+After login, store user data in `AccountController.SignInUserAsync`:
 
 ```csharp
-ClaimsHelper.GetUserId(User)      // int?
-ClaimsHelper.GetUsername(User)    // string?
-ClaimsHelper.GetFullName(User)    // string?
-ClaimsHelper.GetRole(User)        // string?
-ClaimsHelper.IsAdmin(User)        // bool
+HttpContext.Session.SetInt32("UserID", user.UserID);
+HttpContext.Session.SetString("Username", user.Username);
+HttpContext.Session.SetString("Role", user.Role);
+HttpContext.Session.SetString("FullName", user.FullName);
 ```
 
-Or directly: `User.FindFirstValue(ClaimTypes.NameIdentifier)`, `User.IsInRole("Admin")`.
+Read the current user anywhere via `SessionHelper` (in `Helpers/SessionHelper.cs`):
+
+```csharp
+SessionHelper.GetUserId(HttpContext)      // int?
+SessionHelper.GetUsername(HttpContext)    // string?
+SessionHelper.GetFullName(HttpContext)    // string?
+SessionHelper.GetRole(HttpContext)        // string?
+SessionHelper.IsAdmin(HttpContext)        // bool
+```
+
+Or directly:
+
+```csharp
+HttpContext.Session.GetInt32("UserID")
+HttpContext.Session.GetString("Role")
+```
 
 On logout (fulfills assignment "sign out" requirement):
 
 ```csharp
-await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+HttpContext.Session.Clear();
 return RedirectToAction("Login", "Account");
 ```
 
-Passwords are hashed with PBKDF2 via `PasswordHelper` — never store plain text.
+To guard routes, use a session check instead of `[Authorize]`:
 
----
+```csharp
+if (HttpContext.Session.GetInt32("UserID") == null)
+    return RedirectToAction("Login", "Account");
+```
+
+Or apply a custom `[SessionAuthorize]` action filter that does the same check globally.
 
 ## Project Structure Standards
 

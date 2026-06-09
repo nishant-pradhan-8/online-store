@@ -1,11 +1,9 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OnlineStore.Filters;
+using OnlineStore.Helpers;
 using OnlineStore.Models;
 using OnlineStore.Services;
 using OnlineStore.ViewModels;
-using System.Security.Claims;
 
 namespace OnlineStore.Controllers;
 
@@ -14,7 +12,7 @@ public class AccountController(IAuthService authService) : Controller
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
-        if (User.Identity?.IsAuthenticated == true)
+        if (SessionHelper.IsAuthenticated(HttpContext))
             return RedirectToLocal(returnUrl);
 
         ViewData["ReturnUrl"] = returnUrl;
@@ -38,14 +36,14 @@ public class AccountController(IAuthService authService) : Controller
             return View(model);
         }
 
-        await SignInUserAsync(result.User);
+        SignInUser(result.User);
         return RedirectToLocal(returnUrl);
     }
 
     [HttpGet]
     public IActionResult Register()
     {
-        if (User.Identity?.IsAuthenticated == true)
+        if (SessionHelper.IsAuthenticated(HttpContext))
             return RedirectToAction(nameof(HomeController.Index), "Home");
 
         return View(new RegisterViewModel());
@@ -66,7 +64,7 @@ public class AccountController(IAuthService authService) : Controller
             return View(model);
         }
 
-        await SignInUserAsync(result.User);
+        SignInUser(result.User);
 
         TempData["SuccessMessage"] = "Welcome to XIV QR! Your account has been created.";
         return RedirectToAction(nameof(HomeController.Index), "Home");
@@ -74,35 +72,50 @@ public class AccountController(IAuthService authService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize]
-    public async Task<IActionResult> Logout()
+    [SessionAuthorize]
+    public IActionResult Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        SessionHelper.Clear(HttpContext);
         return RedirectToAction(nameof(Login));
     }
 
-    private async Task SignInUserAsync(User user)
+    [HttpGet]
+    [SessionAuthorize]
+    public IActionResult Profile()
     {
-        Claim[] claims =
-        [
-            new(ClaimTypes.NameIdentifier, user.UserID.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, user.Role),
-            new(ClaimTypes.GivenName, user.FullName)
-        ];
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            principal,
-            new AuthenticationProperties
-            {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
-            });
+        return View(GetProfileData());
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [SessionAuthorize]
+    public IActionResult Profile(ProfileViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var existing = GetProfileData();
+            model.Username = existing.Username;
+            model.MemberSince = existing.MemberSince;
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = "Your profile has been updated.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    private ProfileViewModel GetProfileData() =>
+        new()
+        {
+            Username = SessionHelper.GetUsername(HttpContext) ?? string.Empty,
+            FullName = SessionHelper.GetFullName(HttpContext) ?? string.Empty,
+            Email = "jane.doe@example.com",
+            Phone = "+1 555 010 0234",
+            Address = "123 Fashion Avenue, New York, NY 10001",
+            MemberSince = "March 2024"
+        };
+
+    private void SignInUser(User user) =>
+        SessionHelper.SetUser(HttpContext, user);
 
     private IActionResult RedirectToLocal(string? returnUrl)
     {

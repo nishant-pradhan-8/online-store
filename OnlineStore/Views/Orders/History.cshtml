@@ -1,0 +1,37 @@
+@model OrderHistoryViewModel
+@{
+    ViewData["Title"] = "Order History";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="orders-page">
+    <div class="orders-page__inner">
+        <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Orders</span>
+        </nav>
+
+        <h1 class="orders-page__title">Order History</h1>
+
+        @if (Model.Orders.Count > 0)
+        {
+            <div class="orders-list">
+                @foreach (var order in Model.Orders)
+                {
+                    @await Html.PartialAsync("_OrderHistoryCard", order)
+                }
+            </div>
+        }
+        else
+        {
+            <div class="orders-empty">
+                <p class="orders-empty__text">You haven't placed any orders yet.</p>
+                <a asp-controller="Products" asp-action="Index" class="orders-empty__link">Browse Products</a>
+            </div>
+        }
+    </div>
+</div>

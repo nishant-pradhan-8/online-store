@@ -1,0 +1,51 @@
+@model OnlineStore.ViewModels.OrderHistoryItemViewModel
+@{
+    var statusClass = Model.Status.ToLowerInvariant();
+}
+
+<article class="order-card">
+    <header class="order-card__header">
+        <div class="order-card__meta">
+            <h2 class="order-card__number">Order @Model.OrderNumber</h2>
+            <p class="order-card__date">Placed on @Model.OrderDateDisplay</p>
+        </div>
+        <span class="order-card__status order-card__status--@statusClass">@Model.Status</span>
+    </header>
+
+    <div class="order-card__items">
+        @foreach (var item in Model.Items)
+        {
+            <div class="order-card__item">
+                <div class="order-card__item-media">
+                    <img src="@item.ImageUrl" alt="@item.ImageAlt" loading="lazy" />
+                </div>
+                <div class="order-card__item-info">
+                    <p class="order-card__item-name">@item.ProductName</p>
+                    <p class="order-card__item-variant">@item.ColorName · Size @item.Size · Qty @item.Quantity</p>
+                </div>
+                <p class="order-card__item-price">@item.UnitPriceDisplay</p>
+            </div>
+        }
+    </div>
+
+    <footer class="order-card__footer">
+        <dl class="order-card__summary">
+            <div>
+                <dt>Items</dt>
+                <dd>@Model.ItemCount</dd>
+            </div>
+            <div>
+                <dt>Payment</dt>
+                <dd>@Model.PaymentMethod</dd>
+            </div>
+            <div>
+                <dt>Total</dt>
+                <dd>@Model.TotalDisplay</dd>
+            </div>
+        </dl>
+
+        <a asp-controller="Orders" asp-action="Status" asp-route-id="@Model.OrderId" class="order-card__track">
+            Track Order
+        </a>
+    </footer>
+</article>

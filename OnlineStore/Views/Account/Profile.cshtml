@@ -1,0 +1,118 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+}
+
+<div class="profile-page">
+    <div class="profile-page__inner">
+        <nav class="profile-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Profile</span>
+        </nav>
+
+        <h1 class="profile-page__title">My Profile</h1>
+
+        <div class="profile-layout">
+            <form asp-action="Profile" asp-controller="Account" method="post" class="profile-form" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="profile-validation-summary validation-summary-errors"></div>
+
+                <section class="profile-section" aria-labelledby="profile-personal-heading">
+                    <h2 id="profile-personal-heading" class="profile-section__title">Personal Information</h2>
+                    <p class="profile-section__desc">Update your name, contact details, and shipping address.</p>
+
+                    <div class="profile-fields">
+                        <div class="profile-field">
+                            <label asp-for="FullName"></label>
+                            <input asp-for="FullName" autocomplete="name" />
+                            <span asp-validation-for="FullName" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="profile-field">
+                            <label asp-for="Email"></label>
+                            <input asp-for="Email" autocomplete="email" />
+                            <span asp-validation-for="Email" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="profile-field">
+                            <label asp-for="Phone"></label>
+                            <input asp-for="Phone" autocomplete="tel" />
+                            <span asp-validation-for="Phone" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="profile-field profile-field--full">
+                            <label asp-for="Address"></label>
+                            <textarea asp-for="Address" autocomplete="street-address" rows="3"></textarea>
+                            <span asp-validation-for="Address" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section" aria-labelledby="profile-password-heading">
+                    <h2 id="profile-password-heading" class="profile-section__title">Change Password</h2>
+                    <p class="profile-section__desc">Leave blank to keep your current password.</p>
+
+                    <div class="profile-fields">
+                        <div class="profile-field profile-field--full">
+                            <label asp-for="CurrentPassword"></label>
+                            <input asp-for="CurrentPassword" autocomplete="current-password" />
+                            <span asp-validation-for="CurrentPassword" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="profile-field">
+                            <label asp-for="NewPassword"></label>
+                            <input asp-for="NewPassword" autocomplete="new-password" />
+                            <span asp-validation-for="NewPassword" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="profile-field">
+                            <label asp-for="ConfirmNewPassword"></label>
+                            <input asp-for="ConfirmNewPassword" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmNewPassword" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="profile-form__actions">
+                    <button type="submit" class="profile-btn">Save Changes</button>
+                </div>
+            </form>
+
+            <aside class="profile-aside" aria-label="Account details">
+                <div class="profile-aside__card">
+                    <div class="profile-aside__avatar" aria-hidden="true">
+                        @(Model.FullName.Length > 0 ? Model.FullName[0] : '?')
+                    </div>
+                    <h2 class="profile-aside__name">@Model.FullName</h2>
+                    <p class="profile-aside__username">@Model.Username</p>
+
+                    <dl class="profile-aside__meta">
+                        <div>
+                            <dt>Member since</dt>
+                            <dd>@Model.MemberSince</dd>
+                        </div>
+                        <div>
+                            <dt>Email</dt>
+                            <dd>@Model.Email</dd>
+                        </div>
+                    </dl>
+
+                    <form asp-action="Logout" asp-controller="Account" method="post" class="profile-aside__logout">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="profile-aside__logout-btn">Sign Out</button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

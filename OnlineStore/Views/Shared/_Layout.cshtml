@@ -66,12 +66,14 @@
                         </svg>
                     </button>
 
-                    @if (User.Identity?.IsAuthenticated == true)
+                    @if (SessionHelper.IsAuthenticated(Context))
                     {
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="header-utils__btn header-utils__btn--text" aria-label="Sign out">@User.Identity.Name</button>
-                        </form>
+                        <a asp-controller="Account" asp-action="Profile" class="header-utils__btn" aria-label="My profile">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4" />
+                                <path d="M4 20c0-3.31 3.58-6 8-6s8 2.69 8 6" />
+                            </svg>
+                        </a>
                     }
                     else
                     {
