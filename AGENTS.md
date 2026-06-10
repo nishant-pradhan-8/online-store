@@ -54,7 +54,8 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 - [ ] `GET /Orders/Status/{id}` — Track order: Pending → Processing → Shipped → Delivered
 
 #### 7. Customer Feedback (Member only)
-- [ ] `GET/POST /Feedback/Submit/{orderId}/{productId}` — Star rating (1–5) + comment
+- [ ] `GET/POST /Feedback/Submit/{orderId}/{productId}` — Member only: 
+  star rating (1–5) + comment for purchased products
 - [ ] Reviews displayed inline on `Products/Detail/{id}` view
 
 #### 8. Static Pages
@@ -69,9 +70,19 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 - Use **ASP.NET Core MVC 10** on **.NET 10**
 - Use **SQL Server** as the database, accessed via **Entity Framework Core**
 - Configure the app in `Program.cs` (not `web.config`)
-- Fulfill the assignment's **Forms Authentication** requirement using **Cookie Authentication** with claims (`AddAuthentication().AddCookie()` in `Program.cs`, `HttpContext.SignInAsync` / `SignOutAsync` in controllers)
-- Use `[Authorize]` attribute on member-only controllers/actions
-- Use `[Authorize(Roles = "Admin")]` on all Admin controller actions
+- Fulfill the assignment's Forms Authentication requirement using 
+  ASP.NET Core Session. Configure session in Program.cs via 
+  `AddSession()` and `UseSession()`. Store user identity in session 
+  after login via SessionHelper.
+- Guard member-only actions using the custom [SessionAuthorize] 
+  action filter or explicit session null checks:
+  if (HttpContext.Session.GetInt32("UserID") == null)
+      return RedirectToAction("Login", "Account");
+- Guard all Admin controller actions with a session role check:
+  if (SessionHelper.GetRole(HttpContext) != "Admin")
+      return RedirectToAction("Login", "Account");
+  Or apply the custom [SessionAuthorize(Role = "Admin")] action 
+  filter globally to the Admin controller.
 - Use **Razor View Engine** (`.cshtml` files) for all views
 - Use **Layout Pages** (`_Layout.cshtml`, `_AdminLayout.cshtml`)
 - Use **View Models** — never pass raw model/entity objects directly to views
@@ -386,3 +397,17 @@ for all new development.
 ### JavaScript Standards
 
 All newly written JavaScript should follow modern ECMAScript practices (ES modules, `const`/`let`, arrow functions) unless compatibility requirements explicitly prevent it.
+
+### ReadMe.html (Mandatory)
+- A static HTML file placed at the project root (not served 
+  by a controller)
+- Must contain:
+  - Admin credentials (username + password) for graders
+  - Member test account credentials
+  - Step-by-step setup instructions:
+    1. Prerequisites (Visual Studio / VS Code, .NET SDK, 
+       Docker + SQL Server)
+    2. How to restore NuGet packages
+    3. How to set the connection string in appsettings.json
+    4. How to run EF Core migrations (dotnet ef database update)
+    5. How to run the application
