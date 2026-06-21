@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin | XIV QR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+    @{
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    }
+
+    <div class="admin-overlay" id="admin-overlay" aria-hidden="true"></div>
+
+    <div class="admin-shell">
+        <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+            <div class="admin-sidebar__brand">
+                <a asp-controller="Admin" asp-action="Dashboard" class="text-white text-decoration-none">
+                    <span class="admin-sidebar__brand-name">XIV QR</span>
+                    <span class="admin-sidebar__brand-tag">Admin Panel</span>
+                </a>
+            </div>
+
+            <nav class="admin-sidebar__nav">
+                <a asp-controller="Admin" asp-action="Dashboard"
+                   class="admin-sidebar__link @(currentAction == "Dashboard" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+                    </svg>
+                    Dashboard
+                </a>
+                <a asp-controller="Admin" asp-action="Users"
+                   class="admin-sidebar__link @(currentAction is "Users" or "UserEdit" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.31 3.58-6 8-6s8 2.69 8 6" />
+                    </svg>
+                    Users
+                </a>
+                <a asp-controller="Admin" asp-action="Products"
+                   class="admin-sidebar__link @(currentAction is "Products" or "ProductCreate" or "ProductEdit" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6Z" /><path d="M3 6h18" />
+                    </svg>
+                    Products
+                </a>
+                <a asp-controller="Admin" asp-action="Categories"
+                   class="admin-sidebar__link @(currentAction is "Categories" or "CategoryCreate" or "CategoryEdit" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h7" />
+                    </svg>
+                    Categories
+                </a>
+                <a asp-controller="Admin" asp-action="Orders"
+                   class="admin-sidebar__link @(currentAction == "Orders" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                        <rect x="9" y="3" width="6" height="4" rx="1" />
+                    </svg>
+                    Orders
+                </a>
+            </nav>
+
+            <div class="admin-sidebar__footer">
+                <a asp-controller="Home" asp-action="Index" class="admin-sidebar__footer-link">← Back to Store</a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="mt-1">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="admin-sidebar__footer-link border-0 bg-transparent w-100 text-start p-0 ps-3 pb-2">Sign Out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="admin-topbar__left">
+                    <button type="button" class="admin-menu-btn" id="admin-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="admin-sidebar">
+                        <span></span><span></span><span></span>
+                    </button>
+                    <h1 class="admin-topbar__title">@ViewData["Title"]</h1>
+                </div>
+                <p class="admin-topbar__user mb-0">
+                    Signed in as <strong>@(SessionHelper.GetFullName(Context) ?? "Admin")</strong>
+                </p>
+            </header>
+
+            <main class="admin-content">
+                @if (TempData["SuccessMessage"] is string successMessage)
+                {
+                    <div class="admin-flash admin-flash--success" role="status">@successMessage</div>
+                }
+                @if (TempData["ErrorMessage"] is string errorMessage)
+                {
+                    <div class="admin-flash admin-flash--error" role="alert">@errorMessage</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

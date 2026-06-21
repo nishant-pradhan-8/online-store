@@ -1,0 +1,64 @@
+@model AdminProductListViewModel
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">Products</h2>
+        <p class="admin-page-header__subtitle">Manage your product catalog — create, edit, and remove items.</p>
+    </div>
+    <a asp-action="ProductCreate" class="admin-btn admin-btn--primary">+ Add Product</a>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__header">
+        <h2 class="admin-card__title">All Products (@Model.Products.Count)</h2>
+    </div>
+    <div class="admin-card__body">
+        <div class="admin-table-wrap">
+            <table class="admin-table table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col"></th>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Variants</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                <img src="@product.ImageUrl" alt="@product.ProductName" class="admin-table__thumb" width="48" height="60" />
+                            </td>
+                            <td><strong>@product.ProductName</strong></td>
+                            <td>@product.CategoryName</td>
+                            <td>@product.PriceDisplay</td>
+                            <td>@product.VariantCount</td>
+                            <td>
+                                <span class="admin-badge @(product.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                    @(product.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <a asp-action="ProductEdit" asp-route-id="@product.ProductId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                    <form asp-action="ProductDelete" asp-route-id="@product.ProductId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete @product.ProductName?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

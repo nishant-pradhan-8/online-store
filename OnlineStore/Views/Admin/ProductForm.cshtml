@@ -1,0 +1,73 @@
+@model AdminProductFormViewModel
+@{
+    var isEdit = Model.ProductId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Product" : "Add Product";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">@(isEdit ? "Edit Product" : "Add Product")</h2>
+        <p class="admin-page-header__subtitle">@(isEdit ? Model.ProductName : "Create a new catalog item")</p>
+    </div>
+    <a asp-action="Products" class="admin-btn admin-btn--outline">← Back to Products</a>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__body admin-card__body--padded">
+        <form asp-action="@(isEdit ? "ProductEdit" : "ProductCreate")" method="post" class="admin-form">
+            @Html.AntiForgeryToken()
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="ProductId" />
+            }
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="ProductName" class="form-label"></label>
+                <input asp-for="ProductName" class="form-control" />
+                <span asp-validation-for="ProductName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CategoryId" class="form-label"></label>
+                <select asp-for="CategoryId" class="form-select"
+                        asp-items="@(new SelectList(Model.Categories, nameof(AdminSelectOptionViewModel.Value), nameof(AdminSelectOptionViewModel.Label)))">
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" class="form-control" type="number" step="0.01" min="0.01" />
+                <span asp-validation-for="Price" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ImageUrl" class="form-label"></label>
+                <input asp-for="ImageUrl" class="form-control" type="url" placeholder="https://..." />
+                <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3 form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+
+            <div class="admin-form__actions">
+                <button type="submit" class="admin-btn admin-btn--primary">@(isEdit ? "Save Changes" : "Create Product")</button>
+                <a asp-action="Products" class="admin-btn admin-btn--outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

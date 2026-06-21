@@ -1,0 +1,15 @@
+@model string
+
+@{
+    var cssClass = Model?.ToLowerInvariant() switch
+    {
+        "pending" => "admin-badge--pending",
+        "processing" => "admin-badge--processing",
+        "shipped" => "admin-badge--shipped",
+        "delivered" => "admin-badge--delivered",
+        "cancelled" => "admin-badge--cancelled",
+        _ => "admin-badge--member"
+    };
+}
+
+<span class="admin-badge @cssClass">@Model</span>

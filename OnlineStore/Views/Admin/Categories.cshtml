@@ -1,0 +1,60 @@
+@model AdminCategoryListViewModel
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">Categories</h2>
+        <p class="admin-page-header__subtitle">Organize products with top-level and subcategories.</p>
+    </div>
+    <a asp-action="CategoryCreate" class="admin-btn admin-btn--primary">+ Add Category</a>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__header">
+        <h2 class="admin-card__title">All Categories (@Model.Categories.Count)</h2>
+    </div>
+    <div class="admin-card__body">
+        <div class="admin-table-wrap">
+            <table class="admin-table table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col">Parent</th>
+                        <th scope="col">Products</th>
+                        <th scope="col">Subcategories</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <tr>
+                            <td><strong>@category.CategoryName</strong></td>
+                            <td>@(category.ParentCategoryName ?? "—")</td>
+                            <td>@category.ProductCount</td>
+                            <td>@category.SubcategoryCount</td>
+                            <td>
+                                <span class="admin-badge @(category.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                    @(category.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <a asp-action="CategoryEdit" asp-route-id="@category.CategoryId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                    <form asp-action="CategoryDelete" asp-route-id="@category.CategoryId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete @category.CategoryName?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

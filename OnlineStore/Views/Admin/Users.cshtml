@@ -1,0 +1,64 @@
+@model AdminUserListViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">Users</h2>
+        <p class="admin-page-header__subtitle">Read, update, and delete member accounts. New users register via the storefront.</p>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__header">
+        <h2 class="admin-card__title">All Users (@Model.Users.Count)</h2>
+    </div>
+    <div class="admin-card__body">
+        <div class="admin-table-wrap">
+            <table class="admin-table table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td><strong>@user.FullName</strong></td>
+                            <td>@user.Email</td>
+                            <td>
+                                <span class="admin-badge @(user.Role == "Admin" ? "admin-badge--admin" : "admin-badge--member")">@user.Role</span>
+                            </td>
+                            <td>
+                                <span class="admin-badge @(user.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                    @(user.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>@user.CreatedAtDisplay</td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <a asp-action="UserEdit" asp-route-id="@user.UserId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                    @if (user.Role != "Admin")
+                                    {
+                                        <form asp-action="UserDelete" asp-route-id="@user.UserId" method="post" class="d-inline"
+                                              onsubmit="return confirm('Delete @user.FullName? This cannot be undone.');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

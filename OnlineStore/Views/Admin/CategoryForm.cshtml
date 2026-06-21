@@ -1,0 +1,71 @@
+@model AdminCategoryFormViewModel
+@{
+    var isEdit = Model.CategoryId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Category" : "Add Category";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">@(isEdit ? "Edit Category" : "Add Category")</h2>
+        <p class="admin-page-header__subtitle">@(isEdit ? Model.CategoryName : "Create a new category or subcategory")</p>
+    </div>
+    <a asp-action="Categories" class="admin-btn admin-btn--outline">← Back to Categories</a>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__body admin-card__body--padded">
+        <form asp-action="@(isEdit ? "CategoryEdit" : "CategoryCreate")" method="post" class="admin-form">
+            @Html.AntiForgeryToken()
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="CategoryId" />
+            }
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="CategoryName" class="form-label"></label>
+                <input asp-for="CategoryName" class="form-control" />
+                <span asp-validation-for="CategoryName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ParentCategoryId" class="form-label"></label>
+                <select asp-for="ParentCategoryId" class="form-select">
+                    <option value="">— Top-level category —</option>
+                    @foreach (var parent in Model.ParentCategories)
+                    {
+                        <option value="@parent.Value">@parent.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="ParentCategoryId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ImageUrl" class="form-label"></label>
+                <input asp-for="ImageUrl" class="form-control" type="url" placeholder="https://..." />
+                <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3 form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+
+            <div class="admin-form__actions">
+                <button type="submit" class="admin-btn admin-btn--primary">@(isEdit ? "Save Changes" : "Create Category")</button>
+                <a asp-action="Categories" class="admin-btn admin-btn--outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

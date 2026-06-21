@@ -1,0 +1,87 @@
+@model AdminOrderListViewModel
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">Orders</h2>
+        <p class="admin-page-header__subtitle">Filter by status and update fulfillment progress.</p>
+    </div>
+</div>
+
+<div class="admin-card">
+    <nav class="admin-tabs" aria-label="Order status filters">
+        @foreach (var tab in Model.StatusTabs)
+        {
+            <a asp-action="Orders" asp-route-status="@tab"
+               class="admin-tabs__link @(Model.ActiveStatus == tab ? "is-active" : "")"
+               aria-current="@(Model.ActiveStatus == tab ? "page" : null)">
+                @tab
+            </a>
+        }
+    </nav>
+
+    <div class="admin-card__body">
+        @if (Model.Orders.Count > 0)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Items</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Payment</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.Orders)
+                        {
+                            <tr>
+                                <td><strong>@order.OrderNumber</strong></td>
+                                <td>
+                                    @order.CustomerName<br />
+                                    <span class="text-muted small">@order.CustomerEmail</span>
+                                </td>
+                                <td>@order.OrderDateDisplay</td>
+                                <td>@order.ItemCount</td>
+                                <td>@order.TotalDisplay</td>
+                                <td>@order.PaymentMethod</td>
+                                <td>@await Html.PartialAsync("_AdminOrderStatusBadge", order.Status)</td>
+                                <td>
+                                    <form asp-action="UpdateStatus" method="post" class="admin-status-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                                        <select name="status" class="form-select form-select-sm" aria-label="Update status for @order.OrderNumber">
+                                            @foreach (var tab in Model.StatusTabs)
+                                            {
+                                                if (order.Status == tab)
+                                                {
+                                                    <option value="@tab" selected>@tab</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@tab">@tab</option>
+                                                }
+                                            }
+                                        </select>
+                                        <button type="submit" class="admin-btn admin-btn--accent admin-btn--sm">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="admin-empty">No @Model.ActiveStatus.ToLower() orders found.</p>
+        }
+    </div>
+</div>

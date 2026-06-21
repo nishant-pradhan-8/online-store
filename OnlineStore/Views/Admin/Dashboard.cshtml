@@ -1,0 +1,85 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="admin-stat-grid">
+    <div class="admin-stat-card">
+        <p class="admin-stat-card__label">Total Users</p>
+        <p class="admin-stat-card__value">@Model.TotalUsers</p>
+    </div>
+    <div class="admin-stat-card">
+        <p class="admin-stat-card__label">Total Products</p>
+        <p class="admin-stat-card__value">@Model.TotalProducts</p>
+    </div>
+    <div class="admin-stat-card">
+        <p class="admin-stat-card__label">Pending Orders</p>
+        <p class="admin-stat-card__value admin-stat-card__value--accent">@Model.PendingOrders</p>
+    </div>
+    <div class="admin-stat-card">
+        <p class="admin-stat-card__label">Total Orders</p>
+        <p class="admin-stat-card__value">@Model.TotalOrders</p>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card__header">
+        <h2 class="admin-card__title">Recent Orders</h2>
+        <a asp-action="Orders" asp-route-status="Pending" class="admin-btn admin-btn--outline admin-btn--sm">View All</a>
+    </div>
+    <div class="admin-card__body">
+        @if (Model.RecentOrders.Count > 0)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td><strong>@order.OrderNumber</strong></td>
+                                <td>@order.CustomerName</td>
+                                <td>@order.OrderDateDisplay</td>
+                                <td>@order.TotalDisplay</td>
+                                <td>@await Html.PartialAsync("_AdminOrderStatusBadge", order.Status)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="admin-empty">No recent orders.</p>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mt-4">
+    <div class="col-md-4">
+        <a asp-action="Users" class="admin-card d-block text-decoration-none text-dark p-4">
+            <h3 class="h6 text-uppercase fw-semibold mb-2">Manage Users</h3>
+            <p class="small text-muted mb-0">View, edit, and deactivate member accounts.</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-action="Products" class="admin-card d-block text-decoration-none text-dark p-4">
+            <h3 class="h6 text-uppercase fw-semibold mb-2">Manage Products</h3>
+            <p class="small text-muted mb-0">Add, edit, or remove catalog items.</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-action="Orders" class="admin-card d-block text-decoration-none text-dark p-4">
+            <h3 class="h6 text-uppercase fw-semibold mb-2">Process Orders</h3>
+            <p class="small text-muted mb-0">Update order status and track fulfillment.</p>
+        </a>
+    </div>
+</div>
