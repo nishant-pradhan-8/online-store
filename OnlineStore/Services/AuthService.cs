@@ -9,21 +9,17 @@ public class AuthService(IUserRepository userRepository) : IAuthService
 {
     public async Task<AuthResult> RegisterAsync(RegisterViewModel model)
     {
-        if (await userRepository.UsernameExistsAsync(model.Username))
-            return AuthResult.Failed("Username is already taken.");
-
         if (await userRepository.EmailExistsAsync(model.Email))
             return AuthResult.Failed("Email is already registered.");
 
         var user = new User
         {
-            Username = model.Username.Trim(),
             Email = model.Email.Trim(),
             PasswordHash = PasswordHelper.HashPassword(model.Password),
             FullName = model.FullName.Trim(),
             Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim(),
             Address = string.IsNullOrWhiteSpace(model.Address) ? null : model.Address.Trim(),
-            Role = "Member",
+            Role = UserRole.Member,
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         };
@@ -34,10 +30,10 @@ public class AuthService(IUserRepository userRepository) : IAuthService
 
     public async Task<AuthResult> LoginAsync(LoginViewModel model)
     {
-        var user = await userRepository.GetByUsernameAsync(model.Username.Trim());
+        var user = await userRepository.GetByEmailAsync(model.Email.Trim());
 
         if (user is null || !PasswordHelper.VerifyPassword(model.Password, user.PasswordHash))
-            return AuthResult.Failed("Invalid username or password.");
+            return AuthResult.Failed("Invalid email or password.");
 
         return AuthResult.Succeeded(user);
     }

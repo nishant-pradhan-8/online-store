@@ -19,8 +19,15 @@ public class Category
     [MaxLength(500)]
     public string? ImageURL { get; set; }
 
+    public int? ParentCategoryID { get; set; }
+
     [Required]
     public bool IsActive { get; set; }
+
+    [ForeignKey(nameof(ParentCategoryID))]
+    public virtual Category? ParentCategory { get; set; }
+
+    public virtual ICollection<Category> Subcategories { get; set; } = new List<Category>();
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
 }

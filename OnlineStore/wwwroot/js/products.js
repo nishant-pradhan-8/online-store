@@ -15,26 +15,70 @@ const initFilterAccordions = () => {
   });
 };
 
-const initSizeFilters = () => {
-  const buttons = document.querySelectorAll('.filter-size__btn');
+const initCategoryGroupAccordions = () => {
+  const groups = document.querySelectorAll('.filter-category-group');
 
-  buttons.forEach((button) => {
-    if (!(button instanceof HTMLButtonElement)) return;
+  groups.forEach((group) => {
+    const trigger = group.querySelector('.filter-category-group__trigger');
+    const panel = group.querySelector('.filter-category-group__panel');
 
-    button.addEventListener('click', () => {
-      button.classList.toggle('is-active');
+    if (!(trigger instanceof HTMLButtonElement) || !(panel instanceof HTMLElement)) return;
+
+    trigger.addEventListener('click', () => {
+      const isOpen = group.classList.toggle('is-open');
+      trigger.setAttribute('aria-expanded', String(isOpen));
+      panel.hidden = !isOpen;
     });
   });
 };
 
-const initColorFilters = () => {
-  const buttons = document.querySelectorAll('.filter-colors__btn');
+const syncToggleVisualState = (input) => {
+  if (!(input instanceof HTMLInputElement)) return;
 
-  buttons.forEach((button) => {
-    if (!(button instanceof HTMLButtonElement)) return;
+  const sizeLabel = input.closest('.filter-size__btn');
+  if (sizeLabel instanceof HTMLElement) {
+    sizeLabel.classList.toggle('is-active', input.checked);
+    return;
+  }
 
-    button.addEventListener('click', () => {
-      button.classList.toggle('is-active');
+  const colorLabel = input.closest('.filter-colors__label');
+  if (colorLabel instanceof HTMLElement) {
+    colorLabel.classList.toggle('is-active', input.checked);
+  }
+};
+
+const initFilterForm = () => {
+  const form = document.getElementById('products-filter-form');
+  if (!(form instanceof HTMLFormElement)) return;
+
+  let searchTimer = null;
+
+  const submitForm = () => {
+    form.requestSubmit();
+  };
+
+  form.querySelectorAll('.filter-input').forEach((input) => {
+    if (!(input instanceof HTMLInputElement)) return;
+
+    if (input.type === 'search') {
+      input.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(submitForm, 400);
+      });
+
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          window.clearTimeout(searchTimer);
+          submitForm();
+        }
+      });
+      return;
+    }
+
+    input.addEventListener('change', () => {
+      syncToggleVisualState(input);
+      submitForm();
     });
   });
 };
@@ -69,8 +113,8 @@ const initMobileFilters = () => {
 
 const initProductsPage = () => {
   initFilterAccordions();
-  initSizeFilters();
-  initColorFilters();
+  initCategoryGroupAccordions();
+  initFilterForm();
   initMobileFilters();
 };
 

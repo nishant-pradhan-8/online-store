@@ -25,19 +25,17 @@
             <div class="top-bar__inner">
                 <div class="top-bar__social" aria-label="Social media">
                     <a href="#" aria-label="Facebook">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.7-4.5 4.5V14H6v4h3.5v9h4v-9H17l.5-4h-3.5v-2c0-.8.2-1.5 1.5-1.5Z" /></svg>
+                     <img src="~/images/logos/facebook-svgrepo-com.svg" width="14" height="14" alt="Facebook" />
                     </a>
                     <a href="#" aria-label="Instagram">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+                        <img src="~/images/logos/instagram-svgrepo-com.svg" width="14" height="14" alt="Instagram" />
                     </a>
                     <a href="#" aria-label="LinkedIn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 8.5h3v11h-3v-11ZM8 4.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM12 8.5h2.9v1.5h.1c.4-.8 1.4-1.7 2.9-1.7 3.1 0 3.7 2 3.7 4.7V19.5h-3v-5.8c0-1.4 0-3.2-2-3.2s-2.3 1.5-2.3 3.1v5.9H12V8.5Z" /></svg>
+                        <img src="~/images/logos/linkedin-svgrepo-com.svg" width="14" height="14" alt="LinkedIn" />
                     </a>
-                    <a href="#" aria-label="Twitter">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.2 4.5h3.3l-7.2 8.2 8.5 11.3h-6.6l-5.2-6.8-5.9 6.8H2.3l7.7-8.8L2 4.5h6.8l4.7 6.2 4.7-6.2Z" /></svg>
-                    </a>
+                 
                 </div>
-                <p class="top-bar__promo">Free Shipping On A Purchase Value Of $ 200</p>
+                <p class="top-bar__promo">You Deserve To Look Good!</p>
                 <a href="tel:+57444110035" class="top-bar__contact">Let's Talk! +57 444 11 00 35</a>
             </div>
         </div>
@@ -59,12 +57,7 @@
 
                 <div class="header-actions">
                     <div class="header-utils">
-                    <button type="button" class="header-utils__btn" aria-label="Search">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="M20 20L16 16" />
-                        </svg>
-                    </button>
+                  
 
                     @if (SessionHelper.IsAuthenticated(Context))
                     {
@@ -121,18 +114,12 @@
                         <h4 class="footer-col__heading">Info</h4>
                         <ul>
                             <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                            <li><a href="#">About</a></li>
-                            <li><a href="#">Contact</a></li>
+                            <li><a asp-controller="Products" asp-action="Index">Products</a></li>
+                            <li><a asp-controller="Home" asp-action="About">About</a></li>
+                       
                         </ul>
                     </div>
-                    <div class="footer-col">
-                        <h4 class="footer-col__heading">Language</h4>
-                        <ul>
-                            <li><a href="#">EN</a></li>
-                            <li><a href="#">FR</a></li>
-                            <li><a href="#">DE</a></li>
-                        </ul>
-                    </div>
+                  
                     <div class="footer-col footer-col--socials">
                         <h4 class="footer-col__heading">Socials</h4>
                         <ul>

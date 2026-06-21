@@ -41,6 +41,9 @@ const initHeroBanner = () => {
   let currentIndex = slides.findIndex((slide) => slide.classList.contains('hero-banner__slide--active'));
   if (currentIndex < 0) currentIndex = 0;
 
+  const AUTO_SLIDE_MS = 5000;
+  let autoSlideTimer = null;
+
   const showSlide = (index) => {
     currentIndex = (index + slides.length) % slides.length;
 
@@ -49,8 +52,36 @@ const initHeroBanner = () => {
     });
   };
 
-  prev?.addEventListener('click', () => showSlide(currentIndex - 1));
-  next?.addEventListener('click', () => showSlide(currentIndex + 1));
+  const startAutoSlide = () => {
+    if (slides.length <= 1) return;
+
+    stopAutoSlide();
+    autoSlideTimer = window.setInterval(() => {
+      showSlide(currentIndex + 1);
+    }, AUTO_SLIDE_MS);
+  };
+
+  const stopAutoSlide = () => {
+    if (autoSlideTimer !== null) {
+      window.clearInterval(autoSlideTimer);
+      autoSlideTimer = null;
+    }
+  };
+
+  const goToPrev = () => {
+    showSlide(currentIndex - 1);
+    startAutoSlide();
+  };
+
+  const goToNext = () => {
+    showSlide(currentIndex + 1);
+    startAutoSlide();
+  };
+
+  prev?.addEventListener('click', goToPrev);
+  next?.addEventListener('click', goToNext);
+
+  startAutoSlide();
 };
 
 const initMobileNav = () => {

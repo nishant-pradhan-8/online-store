@@ -1,4 +1,4 @@
-﻿@using OnlineStore.ViewModels
+﻿@model HomeIndexViewModel
 @{
     ViewData["Title"] = "Home";
 
@@ -8,54 +8,15 @@
         {
             Title = "Summer Collection.",
             Description = "Discover refined silhouettes and breathable fabrics designed for the season ahead. Minimal forms, premium materials, everyday elegance.",
-            ImageUrl = "https://images.unsplash.com/photo-1529139578326-a303027c1d8b?w=1600&h=900&fit=crop",
+            ImageUrl = "http://localhost:5206/images/hero/hero-banner-1.jpeg",
             ImageAlt = "Woman in summer collection outfit"
         },
         new
         {
             Title = "New Arrivals.",
             Description = "Explore the latest drops in tailored essentials and statement pieces curated for modern wardrobes.",
-            ImageUrl = "https://images.unsplash.com/photo-1488161628813-04466f872be2?w=1600&h=900&fit=crop",
+            ImageUrl = "http://localhost:5206/images/hero/hero-banner-2.jpg",
             ImageAlt = "Model showcasing new arrivals"
-        }
-    };
-
-    var newThisWeek = new[]
-    {
-        new ProductCardViewModel { Category = "T-Shirt", ProductName = "V-Neck T-Shirt", Price = "$ 100", ImageUrl = "https://images.unsplash.com/photo-1622445275463-afa2ab738c34?w=600&h=600&fit=crop", ImageAlt = "V-neck t-shirt in black", ShowAddButton = true },
-        new ProductCardViewModel { Category = "T-Shirt", ProductName = "Embroidered Oversized", Price = "$ 120", ImageUrl = "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600&h=600&fit=crop", ImageAlt = "Embroidered oversized shirt", ShowAddButton = true },
-        new ProductCardViewModel { Category = "Shirt", ProductName = "Short Sleeve Shirt", Price = "$ 110", ImageUrl = "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&h=600&fit=crop", ImageAlt = "Short sleeve casual shirt", ShowAddButton = true },
-        new ProductCardViewModel { Category = "Shirt", ProductName = "Long Sleeve Shirt", Price = "$ 130", ImageUrl = "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&h=600&fit=crop", ImageAlt = "Long sleeve button-down shirt", ShowAddButton = true }
-    };
-
-    var primaryCategories = new[]
-    {
-        new CategoryCardViewModel
-        {
-            Name = "Men",
-            Slug = "men",
-            ImageUrl = "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=600&h=800&fit=crop",
-            ImageAlt = "Men's fashion collection",
-            ProductCount = 124,
-            Subcategories = ["T-Shirts", "Shirts", "Trousers", "Jackets", "Accessories"]
-        },
-        new CategoryCardViewModel
-        {
-            Name = "Women",
-            Slug = "women",
-            ImageUrl = "https://images.unsplash.com/photo-1483985988355-763728fa4e93?w=600&h=800&fit=crop",
-            ImageAlt = "Women's fashion collection",
-            ProductCount = 186,
-            Subcategories = ["Dresses", "Tops", "Skirts", "Outerwear", "Accessories"]
-        },
-        new CategoryCardViewModel
-        {
-            Name = "Kids",
-            Slug = "kids",
-            ImageUrl = "https://images.unsplash.com/photo-1519457431-44ccd924c271?w=600&h=800&fit=crop",
-            ImageAlt = "Kids' fashion collection",
-            ProductCount = 72,
-            Subcategories = ["Boys", "Girls", "Infants", "Footwear"]
         }
     };
 }
@@ -77,13 +38,6 @@
             </article>
         }
     </div>
-
-    <button type="button" class="hero-banner__nav hero-banner__nav--prev" aria-label="Previous slide">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
-    </button>
-    <button type="button" class="hero-banner__nav hero-banner__nav--next" aria-label="Next slide">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-    </button>
 </section>
 
 <!-- New This Week -->
@@ -91,25 +45,18 @@
     <div class="section-header">
         <h2 id="new-week-heading" class="section-header__title">
             NEW THIS WEEK
-            <span class="section-header__count">(50)</span>
         </h2>
-        <a href="#" class="section-header__link">See All</a>
     </div>
 
     <div class="product-row product-row--new" aria-label="New this week products">
-        @foreach (var product in newThisWeek)
+        @foreach (var product in Model.FeaturedProducts)
         {
             @await Html.PartialAsync("_ProductCard", product)
         }
     </div>
 
     <div class="section-controls">
-        <button type="button" class="carousel-btn carousel-btn--new-prev" aria-label="Previous products">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18L9 12L15 6" /></svg>
-        </button>
-        <button type="button" class="carousel-btn carousel-btn--new-next" aria-label="Next products">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18L15 12L9 6" /></svg>
-        </button>
+        <a asp-controller="Products" asp-action="Index" class="section-controls__link" style="text-decoration: underline;">See All</a>
     </div>
 </section>
 
@@ -117,11 +64,10 @@
 <section class="section" aria-labelledby="categories-heading">
     <div class="section-header">
         <h2 id="categories-heading" class="section-header__title">CATEGORIES</h2>
-        <a href="#" class="section-header__link">View All</a>
     </div>
 
     <div class="category-grid" aria-label="Shop by category">
-        @foreach (var category in primaryCategories)
+        @foreach (var category in Model.PrimaryCategories)
         {
             @await Html.PartialAsync("_CategoryCard", category)
         }
@@ -133,14 +79,14 @@
     <h2 id="approach-heading" class="approach__title">OUR APPROACH TO<br />FASHION DESIGN</h2>
     <p class="approach__text">
         At XIV QR, we blend timeless craftsmanship with modern minimalism.
-        Each piece is designed to elevate everyday wear — refined silhouettes,
+        Each piece is designed to elevate everyday wear, refined silhouettes,
         premium fabrics, and thoughtful details that speak for themselves.
     </p>
 
     <div class="approach__gallery" aria-label="Brand lifestyle gallery">
-        <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=400&h=550&fit=crop" alt="Fashion editorial portrait" loading="lazy" />
-        <img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=400&h=550&fit=crop" alt="Model in minimalist outfit" loading="lazy" />
-        <img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=550&fit=crop" alt="Clothing rack editorial" loading="lazy" />
-        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=550&fit=crop" alt="Street style fashion shot" loading="lazy" />
+        <img src="~/images/footer/footer-image-1.jpeg" alt="Fashion editorial portrait" loading="lazy" />
+        <img src="~/images/footer/footer-image-2.jpeg" alt="Model in minimalist outfit" loading="lazy" />
+        <img src="~/images/footer/footer-image-3.jpeg" alt="Clothing rack editorial" loading="lazy" />
+        <img src="~/images/footer/footer-image-4.jpeg" alt="Street style fashion shot" loading="lazy" />
     </div>
 </section>

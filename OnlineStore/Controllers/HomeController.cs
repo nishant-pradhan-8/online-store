@@ -1,14 +1,15 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using OnlineStore.Services;
 using OnlineStore.ViewModels;
+using System.Diagnostics;
 
 namespace OnlineStore.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IHomeService homeService) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        return View(await homeService.GetIndexViewModelAsync());
     }
 
     public IActionResult Privacy()

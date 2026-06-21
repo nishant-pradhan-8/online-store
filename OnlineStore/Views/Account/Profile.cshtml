@@ -36,7 +36,7 @@
 
                         <div class="profile-field">
                             <label asp-for="Email"></label>
-                            <input asp-for="Email" autocomplete="email" />
+                            <input asp-for="Email" type="email" autocomplete="email" />
                             <span asp-validation-for="Email" class="field-validation-error"></span>
                         </div>
 
@@ -90,7 +90,7 @@
                         @(Model.FullName.Length > 0 ? Model.FullName[0] : '?')
                     </div>
                     <h2 class="profile-aside__name">@Model.FullName</h2>
-                    <p class="profile-aside__username">@Model.Username</p>
+                    <p class="profile-aside__email">@Model.Email</p>
 
                     <dl class="profile-aside__meta">
                         <div>

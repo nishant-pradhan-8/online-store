@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using OnlineStore.Helpers;
+using OnlineStore.Models;
 
 namespace OnlineStore.Filters;
 
@@ -22,10 +23,21 @@ public class SessionAuthorizeAttribute : Attribute, IAuthorizationFilter
         if (string.IsNullOrWhiteSpace(Roles))
             return;
 
-        var userRole = SessionHelper.GetRole(httpContext);
-        var allowedRoles = Roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var userRole = SessionHelper.GetUserRole(httpContext);
+        if (userRole is null)
+        {
+            context.Result = new RedirectToActionResult("Login", "Account", null);
+            return;
+        }
 
-        if (userRole is null || !allowedRoles.Contains(userRole))
+        var allowedRoles = Roles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(role => Enum.TryParse<UserRole>(role, out var parsed) ? parsed : (UserRole?)null)
+            .Where(role => role is not null)
+            .Select(role => role!.Value)
+            .ToHashSet();
+
+        if (!allowedRoles.Contains(userRole.Value))
             context.Result = new RedirectToActionResult("Login", "Account", null);
     }
 }

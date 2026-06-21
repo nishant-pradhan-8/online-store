@@ -10,10 +10,6 @@ public class User
     public int UserID { get; set; }
 
     [Required]
-    [MaxLength(50)]
-    public string Username { get; set; } = string.Empty;
-
-    [Required]
     [MaxLength(256)]
     [EmailAddress]
     public string Email { get; set; } = string.Empty;
@@ -33,8 +29,7 @@ public class User
     public string? Address { get; set; }
 
     [Required]
-    [MaxLength(20)]
-    public string Role { get; set; } = string.Empty;
+    public UserRole Role { get; set; }
 
     [Required]
     public DateTime CreatedAt { get; set; }

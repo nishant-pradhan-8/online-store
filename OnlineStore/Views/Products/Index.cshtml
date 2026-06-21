@@ -8,8 +8,12 @@
 }
 
 <div class="products-page">
-    <div class="products-page__layout">
-        @await Html.PartialAsync("_ProductFilters")
+    <form method="get"
+          asp-controller="Products"
+          asp-action="Index"
+          class="products-page__layout"
+          id="products-filter-form">
+        @await Html.PartialAsync("_ProductFilters", Model)
 
         <div class="products-main">
             <nav class="products-breadcrumb" aria-label="Breadcrumb">
@@ -25,17 +29,32 @@
                     <circle cx="11" cy="11" r="7" />
                     <path d="M20 20L16 16" />
                 </svg>
-                <input class="products-search__input" type="search" placeholder="Search" aria-label="Search products" />
+                <input class="products-search__input filter-input"
+                       type="search"
+                       name="search"
+                       value="@Model.Filters.Search"
+                       placeholder="Search"
+                       aria-label="Search products" />
             </div>
 
-            <div class="products-grid" aria-label="Product results">
-                @foreach (var product in Model.Products)
-                {
-                    @await Html.PartialAsync("_ProductListCard", product)
-                }
-            </div>
+            @if (Model.Products.Count > 0)
+            {
+                <div class="products-grid" aria-label="Product results">
+                    @foreach (var product in Model.Products)
+                    {
+                        @await Html.PartialAsync("_ProductListCard", product)
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="products-empty">
+                    <p class="products-empty__text">No products match your filters.</p>
+                    <a asp-controller="Products" asp-action="Index" class="products-empty__link">Clear filters</a>
+                </div>
+            }
         </div>
-    </div>
+    </form>
 </div>
 
 @section Scripts {

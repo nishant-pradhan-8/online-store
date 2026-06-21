@@ -32,7 +32,7 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 - [ ] `GET/POST /Admin/Users` — Read, Update, Delete users (RUD — no create)
 - [ ] `GET/POST /Admin/Products` — Full CRUD for products
 - [ ] `GET/POST /Admin/Categories` — Full CRUD for categories
-- [ ] `GET /Admin/Orders` — View all orders, filter by status tab: Pending / Processing / Shipped / Delivered / Cancelled
+- [ ] `GET /Admin/Orders` — View all orders, filter by status tab: Pending / Processing / Shipped / Delivered / Cancelled (must be a visible, distinct tab — not just a status value)
 - [ ] `POST /Admin/Orders/UpdateStatus` — Change order status
 
 #### 3. Product Catalog (Public)
@@ -51,11 +51,19 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 - [ ] `GET /Orders/Confirmation/{id}` — Confirmation page after order; triggers email notification
 
 #### 6. Order Delivery Tracking (Member only)
-- [ ] `GET /Orders/Status/{id}` — Track order: Pending → Processing → Shipped → Delivered
+- [ ] `GET /Orders/Status/{id}` — Track order status for members:
+  - Pending → Processing → Shipped → Delivered
+  - "Shipped" must be displayed as "Sent out for delivery" on all 
+    member-facing pages (tracking page, order history, confirmation)
+  - Internal status value in database remains `Shipped`
 
-#### 7. Customer Feedback (Member only)
-- [ ] `GET/POST /Feedback/Submit/{orderId}/{productId}` — Member only: 
+#### 7. Customer Feedback
+- [ ] `GET/POST /Feedback/Submit/{orderId}/{productId}` — Member only:
   star rating (1–5) + comment for purchased products
+- [ ] `GET/POST /Feedback/General` — Public (no login required):
+  general visitor feedback and suggestions form (name, email, 
+  message fields); fulfills assignment requirement for a public 
+  visitor feedback form
 - [ ] Reviews displayed inline on `Products/Detail/{id}` view
 
 #### 8. Static Pages
@@ -113,7 +121,7 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 
 ```sql
 Users       (UserID PK, Username, Email, PasswordHash, FullName, Phone, Address, Role, CreatedAt, IsActive)
-Categories  (CategoryID PK, CategoryName, Description, ImageURL, IsActive)
+Categories  (CategoryID PK, CategoryName, Description, ImageURL, ParentCategoryID FK (nullable, self-reference to Categories.CategoryID),  IsActive)
 Products    (ProductID PK, CategoryID FK, ProductName, Description, Price, ImageURL, IsActive, CreatedAt)
 ProductVariants (VariantID PK, ProductID FK, Size, Color, StockQuantity, SKU)
 Cart        (CartID PK, UserID FK, VariantID FK, Quantity, AddedAt)
@@ -342,6 +350,16 @@ Rules:
 * Never pass Entity objects directly to Views.
 * Always map Entities to ViewModels.
 * Every View must be strongly typed to a ViewModel.
+
+### Image Storage
+- All uploaded/static images live under `wwwroot/images/{category}/`
+  (products, categories, banners, avatars)
+- ImageURL column stores the relative path only, e.g. 
+  `/images/products/{filename}`
+- Use a placeholder image (`/images/placeholder.jpg`) as fallback 
+  when ImageURL is null or the file is missing
+- Admin Products CRUD supports image upload via IFormFile, saved 
+  with a GUID-based filename to avoid collisions
 
 ### Dependency Flow
 

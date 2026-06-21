@@ -6,11 +6,6 @@ namespace OnlineStore.Repositories;
 
 public class UserRepository(OnlineStoreDbContext context) : IUserRepository
 {
-    public Task<User?> GetByUsernameAsync(string username) =>
-        context.Users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-
     public Task<User?> GetByEmailAsync(string email) =>
         context.Users
             .AsNoTracking()
@@ -20,9 +15,6 @@ public class UserRepository(OnlineStoreDbContext context) : IUserRepository
         context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.UserID == userId && u.IsActive);
-
-    public Task<bool> UsernameExistsAsync(string username) =>
-        context.Users.AnyAsync(u => u.Username == username);
 
     public Task<bool> EmailExistsAsync(string email) =>
         context.Users.AnyAsync(u => u.Email == email);

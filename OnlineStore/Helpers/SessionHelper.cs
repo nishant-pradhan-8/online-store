@@ -5,7 +5,7 @@ namespace OnlineStore.Helpers;
 public static class SessionHelper
 {
     private const string UserIdKey = "UserID";
-    private const string UsernameKey = "Username";
+    private const string EmailKey = "Email";
     private const string RoleKey = "Role";
     private const string FullNameKey = "FullName";
 
@@ -13,8 +13,8 @@ public static class SessionHelper
     {
         var session = httpContext.Session;
         session.SetInt32(UserIdKey, user.UserID);
-        session.SetString(UsernameKey, user.Username);
-        session.SetString(RoleKey, user.Role);
+        session.SetString(EmailKey, user.Email);
+        session.SetString(RoleKey, user.Role.ToString());
         session.SetString(FullNameKey, user.FullName);
     }
 
@@ -24,17 +24,20 @@ public static class SessionHelper
     public static int? GetUserId(HttpContext httpContext) =>
         httpContext.Session.GetInt32(UserIdKey);
 
-    public static string? GetUsername(HttpContext httpContext) =>
-        httpContext.Session.GetString(UsernameKey);
+    public static string? GetEmail(HttpContext httpContext) =>
+        httpContext.Session.GetString(EmailKey);
 
     public static string? GetFullName(HttpContext httpContext) =>
         httpContext.Session.GetString(FullNameKey);
 
-    public static string? GetRole(HttpContext httpContext) =>
-        httpContext.Session.GetString(RoleKey);
+    public static UserRole? GetUserRole(HttpContext httpContext)
+    {
+        var role = httpContext.Session.GetString(RoleKey);
+        return Enum.TryParse<UserRole>(role, out var parsed) ? parsed : null;
+    }
 
     public static bool IsAdmin(HttpContext httpContext) =>
-        GetRole(httpContext) == "Admin";
+        GetUserRole(httpContext) == UserRole.Admin;
 
     public static void Clear(HttpContext httpContext) =>
         httpContext.Session.Clear();

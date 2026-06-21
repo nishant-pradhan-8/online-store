@@ -32,7 +32,7 @@ public class AccountController(IAuthService authService) : Controller
 
         if (!result.Success || result.User is null)
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Invalid username or password.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Invalid email or password.");
             return View(model);
         }
 
@@ -94,7 +94,7 @@ public class AccountController(IAuthService authService) : Controller
         if (!ModelState.IsValid)
         {
             var existing = GetProfileData();
-            model.Username = existing.Username;
+            model.Email = existing.Email;
             model.MemberSince = existing.MemberSince;
             return View(model);
         }
@@ -106,9 +106,8 @@ public class AccountController(IAuthService authService) : Controller
     private ProfileViewModel GetProfileData() =>
         new()
         {
-            Username = SessionHelper.GetUsername(HttpContext) ?? string.Empty,
             FullName = SessionHelper.GetFullName(HttpContext) ?? string.Empty,
-            Email = "jane.doe@example.com",
+            Email = SessionHelper.GetEmail(HttpContext) ?? string.Empty,
             Phone = "+1 555 010 0234",
             Address = "123 Fashion Avenue, New York, NY 10001",
             MemberSince = "March 2024"

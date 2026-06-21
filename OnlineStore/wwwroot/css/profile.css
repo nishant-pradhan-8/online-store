@@ -198,10 +198,11 @@
   margin: 0 0 4px;
 }
 
-.profile-aside__username {
+.profile-aside__email {
   font-size: 13px;
   color: var(--text-muted);
   margin: 0 0 24px;
+  word-break: break-word;
 }
 
 .profile-aside__meta {

@@ -4,9 +4,6 @@ namespace OnlineStore.ViewModels;
 
 public class ProfileViewModel
 {
-    [Display(Name = "Username")]
-    public string Username { get; set; } = string.Empty;
-
     [Required(ErrorMessage = "Full name is required.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Full name must be between 2 and 100 characters.")]
     [Display(Name = "Full Name")]

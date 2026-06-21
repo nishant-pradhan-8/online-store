@@ -75,7 +75,12 @@ namespace OnlineStore.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("ParentCategoryID")
+                        .HasColumnType("int");
+
                     b.HasKey("CategoryID");
+
+                    b.HasIndex("ParentCategoryID");
 
                     b.ToTable("Categories");
                 });
@@ -310,17 +315,9 @@ namespace OnlineStore.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
                     b.HasKey("UserID");
 
                     b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("Username")
                         .IsUnique();
 
                     b.ToTable("Users");
@@ -343,6 +340,16 @@ namespace OnlineStore.Migrations
                     b.Navigation("ProductVariant");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.Category", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Category", "ParentCategory")
+                        .WithMany("Subcategories")
+                        .HasForeignKey("ParentCategoryID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentCategory");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Feedback", b =>
@@ -427,6 +434,8 @@ namespace OnlineStore.Migrations
             modelBuilder.Entity("OnlineStore.Models.Category", b =>
                 {
                     b.Navigation("Products");
+
+                    b.Navigation("Subcategories");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Order", b =>
