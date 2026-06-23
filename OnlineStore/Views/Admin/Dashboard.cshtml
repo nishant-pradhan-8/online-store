@@ -1,28 +1,109 @@
 @model AdminDashboardViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Dashboard";
+
+    var dailyRevenueJson = JsonSerializer.Serialize(new
+    {
+        labels = Model.DailyRevenueChart.Labels,
+        values = Model.DailyRevenueChart.Values
+    });
+
+    var orderStatusJson = JsonSerializer.Serialize(new
+    {
+        labels = Model.OrderStatusChart.Labels,
+        values = Model.OrderStatusChart.Values
+    });
+
+    var topProductsJson = JsonSerializer.Serialize(new
+    {
+        labels = Model.TopProductsChart.Labels,
+        values = Model.TopProductsChart.Values
+    });
+
+    var categoryRevenueJson = JsonSerializer.Serialize(new
+    {
+        labels = Model.CategoryRevenueChart.Labels,
+        values = Model.CategoryRevenueChart.Values
+    });
 }
 
-<div class="admin-stat-grid">
+<div class="admin-stat-grid admin-stat-grid--five">
     <div class="admin-stat-card">
-        <p class="admin-stat-card__label">Total Users</p>
-        <p class="admin-stat-card__value">@Model.TotalUsers</p>
+        <p class="admin-stat-card__label">Total Revenue</p>
+        <p class="admin-stat-card__value">@Model.TotalRevenueDisplay</p>
     </div>
     <div class="admin-stat-card">
-        <p class="admin-stat-card__label">Total Products</p>
-        <p class="admin-stat-card__value">@Model.TotalProducts</p>
+        <p class="admin-stat-card__label">Total Orders</p>
+        <p class="admin-stat-card__value">@Model.TotalOrders</p>
     </div>
     <div class="admin-stat-card">
         <p class="admin-stat-card__label">Pending Orders</p>
         <p class="admin-stat-card__value admin-stat-card__value--accent">@Model.PendingOrders</p>
     </div>
     <div class="admin-stat-card">
-        <p class="admin-stat-card__label">Total Orders</p>
-        <p class="admin-stat-card__value">@Model.TotalOrders</p>
+        <p class="admin-stat-card__label">Total Users</p>
+        <p class="admin-stat-card__value">@Model.TotalUsers</p>
+    </div>
+    <div class="admin-stat-card">
+        <p class="admin-stat-card__label">Low Stock Alerts</p>
+        <p class="admin-stat-card__value admin-stat-card__value--warning">@Model.LowStockAlerts</p>
     </div>
 </div>
 
-<div class="admin-card">
+<div class="admin-chart-grid">
+    <div class="admin-card admin-chart-card admin-chart-card--wide">
+        <div class="admin-card__header admin-chart-card__header">
+            <h2 class="admin-card__title">@Model.SalesChartTitle</h2>
+            <nav class="admin-tabs admin-chart-card__tabs" aria-label="Sales time period">
+                <a asp-action="Dashboard" asp-route-period="7"
+                   class="admin-tabs__link @(Model.Period == "7" ? "is-active" : "")"
+                   aria-current="@(Model.Period == "7" ? "page" : null)">7 Days</a>
+                <a asp-action="Dashboard" asp-route-period="30"
+                   class="admin-tabs__link @(Model.Period == "30" ? "is-active" : "")"
+                   aria-current="@(Model.Period == "30" ? "page" : null)">30 Days</a>
+                <a asp-action="Dashboard" asp-route-period="month"
+                   class="admin-tabs__link @(Model.Period == "month" ? "is-active" : "")"
+                   aria-current="@(Model.Period == "month" ? "page" : null)">This Month</a>
+                <a asp-action="Dashboard" asp-route-period="year"
+                   class="admin-tabs__link @(Model.Period == "year" ? "is-active" : "")"
+                   aria-current="@(Model.Period == "year" ? "page" : null)">This Year</a>
+            </nav>
+        </div>
+        <div class="admin-card__body admin-chart-card__body">
+            <canvas id="dailyRevenueChart" aria-label="@Model.SalesChartTitle line chart" role="img"></canvas>
+        </div>
+    </div>
+
+    <div class="admin-card admin-chart-card">
+        <div class="admin-card__header">
+            <h2 class="admin-card__title">Orders by Status</h2>
+        </div>
+        <div class="admin-card__body admin-chart-card__body admin-chart-card__body--donut">
+            <canvas id="orderStatusChart" aria-label="Order count donut chart grouped by status" role="img"></canvas>
+        </div>
+    </div>
+
+    <div class="admin-card admin-chart-card">
+        <div class="admin-card__header">
+            <h2 class="admin-card__title">Top 5 Products by Quantity Sold</h2>
+        </div>
+        <div class="admin-card__body admin-chart-card__body">
+            <canvas id="topProductsChart" aria-label="Top 5 products horizontal bar chart by quantity sold" role="img"></canvas>
+        </div>
+    </div>
+
+    <div class="admin-card admin-chart-card admin-chart-card--wide">
+        <div class="admin-card__header">
+            <h2 class="admin-card__title">Revenue by Top-Level Category</h2>
+        </div>
+        <div class="admin-card__body admin-chart-card__body">
+            <canvas id="categoryRevenueChart" aria-label="Revenue bar chart by top-level category" role="img"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="admin-card mt-4">
     <div class="admin-card__header">
         <h2 class="admin-card__title">Recent Orders</h2>
         <a asp-action="Orders" asp-route-status="Pending" class="admin-btn admin-btn--outline admin-btn--sm">View All</a>
@@ -63,23 +144,14 @@
     </div>
 </div>
 
-<div class="row g-3 mt-4">
-    <div class="col-md-4">
-        <a asp-action="Users" class="admin-card d-block text-decoration-none text-dark p-4">
-            <h3 class="h6 text-uppercase fw-semibold mb-2">Manage Users</h3>
-            <p class="small text-muted mb-0">View, edit, and deactivate member accounts.</p>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-action="Products" class="admin-card d-block text-decoration-none text-dark p-4">
-            <h3 class="h6 text-uppercase fw-semibold mb-2">Manage Products</h3>
-            <p class="small text-muted mb-0">Add, edit, or remove catalog items.</p>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-action="Orders" class="admin-card d-block text-decoration-none text-dark p-4">
-            <h3 class="h6 text-uppercase fw-semibold mb-2">Process Orders</h3>
-            <p class="small text-muted mb-0">Update order status and track fulfillment.</p>
-        </a>
-    </div>
-</div>
+@section Scripts {
+    <script>
+        window.adminDashboardCharts = {
+            dailyRevenue: @Html.Raw(dailyRevenueJson),
+            orderStatus: @Html.Raw(orderStatusJson),
+            topProducts: @Html.Raw(topProductsJson),
+            categoryRevenue: @Html.Raw(categoryRevenueJson)
+        };
+    </script>
+    <script src="~/js/admin-dashboard.js" asp-append-version="true"></script>
+}

@@ -10,4 +10,10 @@ public interface IProductRepository
     Task<IReadOnlyList<Product>> GetFeaturedProductsAsync(int count);
     Task<Product?> GetActiveProductByIdAsync(int productId);
     Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync();
+    Task<IReadOnlyList<Product>> GetAllForAdminAsync(CancellationToken cancellationToken = default);
+    Task<Product?> GetByIdForAdminAsync(int productId, CancellationToken cancellationToken = default);
+    Task<Product> CreateAsync(Product product, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(Product product, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(int productId, CancellationToken cancellationToken = default);
+    Task<int> CountLowStockVariantsAsync(int threshold, CancellationToken cancellationToken = default);
 }

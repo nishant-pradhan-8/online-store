@@ -15,6 +15,16 @@
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --admin-sidebar-width: 260px;
   --admin-header-height: 64px;
+  --chart-accent: var(--accent);
+  --chart-primary: var(--primary);
+  --chart-muted: var(--text-muted);
+  --chart-surface: var(--surface);
+  --chart-status-pending: #d97706;
+  --chart-status-processing: var(--accent);
+  --chart-status-shipped: #6366f1;
+  --chart-status-delivered: #10b981;
+  --chart-status-cancelled: #ef4444;
+  --chart-warning: #d97706;
   --bs-primary: #000000;
   --bs-primary-rgb: 0, 0, 0;
   --bs-link-color: #3b82f6;
@@ -309,6 +319,16 @@ body.admin-body {
   .admin-stat-grid {
     grid-template-columns: repeat(4, 1fr);
   }
+
+  .admin-stat-grid--five {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .admin-stat-grid--five {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 .admin-stat-card {
@@ -330,10 +350,69 @@ body.admin-body {
   font-size: 2.5rem;
   letter-spacing: 0.02em;
   line-height: 1;
+  margin-bottom: 0;
 }
 
 .admin-stat-card__value--accent {
   color: var(--accent);
+}
+
+.admin-stat-card__value--warning {
+  color: var(--chart-warning);
+}
+
+.admin-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 992px) {
+  .admin-chart-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-chart-card--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.admin-chart-card__header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-chart-card__tabs {
+  border-bottom: none;
+  padding: 0;
+  background: transparent;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .admin-chart-card__tabs {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.admin-chart-card__body {
+  padding: 20px 24px 24px;
+  position: relative;
+  min-height: 280px;
+}
+
+.admin-chart-card__body--donut {
+  min-height: 300px;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.admin-chart-card canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 320px;
 }
 
 .admin-card {

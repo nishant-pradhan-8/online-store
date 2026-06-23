@@ -116,4 +116,48 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .Where(p => p.IsActive)
             .Include(p => p.Category)
             .Include(p => p.ProductVariants);
+
+    public async Task<IReadOnlyList<Product>> GetAllForAdminAsync(CancellationToken cancellationToken = default) =>
+        await context.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+                .ThenInclude(c => c.ParentCategory)
+            .Include(p => p.ProductVariants)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public Task<Product?> GetByIdForAdminAsync(int productId, CancellationToken cancellationToken = default) =>
+        context.Products
+            .Include(p => p.Category)
+            .Include(p => p.ProductVariants)
+            .FirstOrDefaultAsync(p => p.ProductID == productId, cancellationToken);
+
+    public async Task<Product> CreateAsync(Product product, CancellationToken cancellationToken = default)
+    {
+        context.Products.Add(product);
+        await context.SaveChangesAsync(cancellationToken);
+        return product;
+    }
+
+    public async Task<bool> UpdateAsync(Product product, CancellationToken cancellationToken = default)
+    {
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        var product = await context.Products.FirstOrDefaultAsync(p => p.ProductID == productId, cancellationToken);
+        if (product is null)
+            return false;
+
+        product.IsActive = false;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public Task<int> CountLowStockVariantsAsync(int threshold, CancellationToken cancellationToken = default) =>
+        context.ProductVariants
+            .AsNoTracking()
+            .CountAsync(v => v.StockQuantity > 0 && v.StockQuantity <= threshold, cancellationToken);
 }

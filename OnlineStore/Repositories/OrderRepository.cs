@@ -1,0 +1,151 @@
+using Microsoft.EntityFrameworkCore;
+using OnlineStore.Data;
+using OnlineStore.Models;
+
+namespace OnlineStore.Repositories;
+
+public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
+{
+    private static readonly HashSet<string> RevenueExcludedStatuses = new(StringComparer.OrdinalIgnoreCase) { "Cancelled" };
+
+    public Task<decimal> GetTotalRevenueAsync(CancellationToken cancellationToken = default) =>
+        context.Orders
+            .AsNoTracking()
+            .Where(o => !RevenueExcludedStatuses.Contains(o.Status))
+            .SumAsync(o => o.TotalAmount, cancellationToken);
+
+    public Task<int> GetTotalOrderCountAsync(CancellationToken cancellationToken = default) =>
+        context.Orders.AsNoTracking().CountAsync(cancellationToken);
+
+    public Task<int> GetPendingOrderCountAsync(CancellationToken cancellationToken = default) =>
+        context.Orders
+            .AsNoTracking()
+            .CountAsync(o => o.Status == "Pending", cancellationToken);
+
+    public async Task<IReadOnlyDictionary<DateTime, decimal>> GetDailyRevenueAsync(
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Orders
+            .AsNoTracking()
+            .Where(o =>
+                o.OrderDate.Date >= startDate.Date &&
+                o.OrderDate.Date <= endDate.Date &&
+                !RevenueExcludedStatuses.Contains(o.Status))
+            .GroupBy(o => o.OrderDate.Date)
+            .Select(g => new { Date = g.Key, Revenue = g.Sum(o => o.TotalAmount) })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.Date, r => r.Revenue);
+    }
+
+    public async Task<IReadOnlyDictionary<int, decimal>> GetMonthlyRevenueAsync(
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Orders
+            .AsNoTracking()
+            .Where(o =>
+                o.OrderDate.Date >= startDate.Date &&
+                o.OrderDate.Date <= endDate.Date &&
+                !RevenueExcludedStatuses.Contains(o.Status))
+            .GroupBy(o => o.OrderDate.Month)
+            .Select(g => new { Month = g.Key, Revenue = g.Sum(o => o.TotalAmount) })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.Month, r => r.Revenue);
+    }
+
+    public async Task<IReadOnlyDictionary<string, int>> GetOrderCountsByStatusAsync(
+        IReadOnlyList<string> statuses,
+        CancellationToken cancellationToken = default)
+    {
+        var counts = await context.Orders
+            .AsNoTracking()
+            .GroupBy(o => o.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return statuses.ToDictionary(
+            status => status,
+            status => counts.FirstOrDefault(c => c.Status == status)?.Count ?? 0);
+    }
+
+    public async Task<IReadOnlyList<(string ProductName, int QuantitySold)>> GetTopProductsByQuantityAsync(
+        int count,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await context.OrderItems
+            .AsNoTracking()
+            .Where(oi => !RevenueExcludedStatuses.Contains(oi.Order.Status))
+            .GroupBy(oi => oi.ProductVariant.Product.ProductName)
+            .Select(g => new
+            {
+                ProductName = g.Key,
+                QuantitySold = g.Sum(x => x.Quantity)
+            })
+            .OrderByDescending(x => x.QuantitySold)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.ProductName, r.QuantitySold)).ToList();
+    }
+
+    public async Task<IReadOnlyList<(string CategoryName, decimal Revenue)>> GetRevenueByTopLevelCategoryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await context.OrderItems
+            .AsNoTracking()
+            .Where(oi => !RevenueExcludedStatuses.Contains(oi.Order.Status))
+            .Select(oi => new
+            {
+                Revenue = oi.Quantity * oi.UnitPrice,
+                TopLevelCategoryName = oi.ProductVariant.Product.Category.ParentCategory != null
+                    ? oi.ProductVariant.Product.Category.ParentCategory.CategoryName
+                    : oi.ProductVariant.Product.Category.CategoryName
+            })
+            .GroupBy(x => x.TopLevelCategoryName)
+            .Select(g => new
+            {
+                CategoryName = g.Key,
+                Revenue = g.Sum(x => x.Revenue)
+            })
+            .OrderBy(x => x.CategoryName)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.CategoryName, r.Revenue)).ToList();
+    }
+
+    public async Task<IReadOnlyList<Order>> GetRecentOrdersAsync(int count, CancellationToken cancellationToken = default) =>
+        await context.Orders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.OrderID)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(string status, CancellationToken cancellationToken = default) =>
+        await context.Orders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .Include(o => o.OrderItems)
+            .Where(o => o.Status == status)
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.OrderID)
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> UpdateStatusAsync(int orderId, string status, CancellationToken cancellationToken = default)
+    {
+        var order = await context.Orders.FirstOrDefaultAsync(o => o.OrderID == orderId, cancellationToken);
+        if (order is null)
+            return false;
+
+        order.Status = status;
+        order.UpdatedAt = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+}
