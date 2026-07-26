@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Mail;
 using OnlineStore.Helpers;
 using OnlineStore.Models;
 using OnlineStore.Repositories;
@@ -145,57 +143,26 @@ public class OrderService(
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
             return;
 
-        var host = configuration["Smtp:Host"];
-        if (string.IsNullOrWhiteSpace(host))
-        {
-            logger.LogInformation(
-                "SMTP not configured. Skipping confirmation email for order {OrderId}.",
-                order.OrderID);
-            return;
-        }
+        await SmtpMailHelper.SendAsync(
+            configuration,
+            logger,
+            user.Email,
+            $"XIV QR Order Confirmation #{order.OrderID}",
+            $"""
+            Hi {user.FullName},
 
-        try
-        {
-            var port = int.TryParse(configuration["Smtp:Port"], out var parsedPort) ? parsedPort : 587;
-            var from = configuration["Smtp:From"] ?? "noreply@xivqr.com";
-            var username = configuration["Smtp:Username"];
-            var password = configuration["Smtp:Password"];
+            Thank you for your order!
 
-            using var message = new MailMessage(from, user.Email)
-            {
-                Subject = $"XIV QR Order Confirmation #{order.OrderID}",
-                Body = $"""
-                    Hi {user.FullName},
+            Order Number: #{order.OrderID}
+            Total: {ProductMapper.FormatPrice(order.TotalAmount)}
+            Payment: {order.PaymentMethod}
+            Shipping Address: {order.ShippingAddress}
 
-                    Thank you for your order!
+            You can track your order status anytime from your account.
 
-                    Order Number: #{order.OrderID}
-                    Total: {ProductMapper.FormatPrice(order.TotalAmount)}
-                    Payment: {order.PaymentMethod}
-                    Shipping Address: {order.ShippingAddress}
-
-                    You can track your order status anytime from your account.
-
-                    — XIV QR
-                    """,
-                IsBodyHtml = false
-            };
-
-            using var client = new SmtpClient(host, port)
-            {
-                EnableSsl = true,
-                DeliveryMethod = SmtpDeliveryMethod.Network
-            };
-
-            if (!string.IsNullOrWhiteSpace(username))
-                client.Credentials = new NetworkCredential(username, password);
-
-            await client.SendMailAsync(message, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to send confirmation email for order {OrderId}.", order.OrderID);
-        }
+            — XIV QR
+            """,
+            cancellationToken);
     }
 
     private static OrderConfirmationViewModel MapConfirmation(Order order) =>
@@ -258,6 +225,7 @@ public class OrderService(
     private static OrderHistoryLineItemViewModel MapLineItem(OrderItem item) =>
         new()
         {
+            ProductId = item.ProductVariant.ProductID,
             ProductName = item.ProductVariant.Product.ProductName,
             Size = item.ProductVariant.Size,
             ColorName = item.ProductVariant.Color,

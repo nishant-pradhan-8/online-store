@@ -7,7 +7,8 @@ namespace OnlineStore.Services;
 
 public class ProductService(
     IProductRepository productRepository,
-    ICategoryRepository categoryRepository) : IProductService
+    ICategoryRepository categoryRepository,
+    IFeedbackService feedbackService) : IProductService
 {
     private static readonly string[] DefaultSizeOrder = ["XS", "S", "M", "L", "XL", "2X"];
 
@@ -27,10 +28,14 @@ public class ProductService(
     public async Task<ProductDetailViewModel?> GetProductDetailAsync(int productId)
     {
         var product = await productRepository.GetActiveProductByIdAsync(productId);
-        return product is null ? null : MapToDetail(product);
+        if (product is null)
+            return null;
+
+        var reviews = await feedbackService.GetProductReviewsAsync(productId);
+        return MapToDetail(product, reviews);
     }
 
-    private static ProductDetailViewModel MapToDetail(Product product)
+    private static ProductDetailViewModel MapToDetail(Product product, IReadOnlyList<ProductReviewViewModel> reviews)
     {
         var colors = product.ProductVariants
             .Select(v => v.Color)
@@ -66,7 +71,10 @@ public class ProductService(
                 }
             ],
             Colors = colors,
-            Sizes = sizes.Count > 0 ? sizes : DefaultSizeOrder
+            Sizes = sizes.Count > 0 ? sizes : DefaultSizeOrder,
+            Reviews = reviews,
+            ReviewCount = reviews.Count,
+            AverageRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0
         };
     }
 }

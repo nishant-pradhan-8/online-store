@@ -1,0 +1,54 @@
+@model GeneralFeedbackViewModel
+@{
+    ViewData["Title"] = "Feedback";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
+}
+
+<div class="feedback-page">
+    <div class="feedback-page__inner feedback-page__inner--narrow">
+        <nav class="feedback-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Feedback</span>
+        </nav>
+
+        <h1 class="feedback-page__title">Visitor Feedback</h1>
+        <p class="feedback-page__lead">
+            Have a suggestion or question? Send us a message — no account required.
+        </p>
+
+        <form asp-action="General" method="post" class="feedback-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="feedback-field">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" class="feedback-input" autocomplete="name" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="feedback-field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="feedback-input" type="email" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="feedback-field">
+                <label asp-for="Message"></label>
+                <textarea asp-for="Message" rows="6" class="feedback-input" placeholder="Tell us what's on your mind."></textarea>
+                <span asp-validation-for="Message" class="text-danger"></span>
+            </div>
+
+            <div class="feedback-actions">
+                <button type="submit" class="feedback-submit">Send Feedback</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}
