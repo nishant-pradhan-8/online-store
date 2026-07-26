@@ -13,6 +13,7 @@ public class OnlineStoreDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<Cart> CartItems => Set<Cart>();
     public DbSet<Order> Orders => Set<Order>();
@@ -41,6 +42,12 @@ public class OnlineStoreDbContext : DbContext
         modelBuilder.Entity<ProductVariant>()
             .HasIndex(v => v.SKU)
             .IsUnique();
+
+        modelBuilder.Entity<ProductImage>()
+            .HasOne(pi => pi.Product)
+            .WithMany(p => p.ProductImages)
+            .HasForeignKey(pi => pi.ProductID)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // SQL Server rejects multiple cascade paths to the same table.
         // Feedback is reachable from User via Orders and directly — use Restrict on those FKs.

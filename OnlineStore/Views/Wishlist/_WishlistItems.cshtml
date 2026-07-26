@@ -1,0 +1,26 @@
+@model WishlistViewModel
+
+@if (Model.Products.Count == 0)
+{
+    <div class="wishlist-page__empty">
+        <p>No favourites yet.</p>
+        <a asp-controller="Products" asp-action="Index" class="wishlist-page__cta">Browse products</a>
+    </div>
+}
+else
+{
+    <div class="wishlist-grid">
+        @foreach (var product in Model.Products)
+        {
+            <div class="wishlist-item" data-product-id="@product.ProductId">
+                <button type="button"
+                        class="wishlist-item__remove"
+                        data-product-id="@product.ProductId"
+                        aria-label="Remove @product.ProductName from favourites">
+                    ×
+                </button>
+                <partial name="_ProductCard" model="product" />
+            </div>
+        }
+    </div>
+}

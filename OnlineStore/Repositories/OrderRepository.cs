@@ -148,6 +148,7 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.ProductVariant)
                     .ThenInclude(v => v.Product)
+                        .ThenInclude(p => p.ProductImages)
             .FirstOrDefaultAsync(o => o.OrderID == orderId && o.UserID == userId, cancellationToken);
 
     public async Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default) =>
@@ -156,6 +157,7 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.ProductVariant)
                     .ThenInclude(v => v.Product)
+                        .ThenInclude(p => p.ProductImages)
             .Where(o => o.UserID == userId)
             .OrderByDescending(o => o.OrderDate)
             .ThenByDescending(o => o.OrderID)

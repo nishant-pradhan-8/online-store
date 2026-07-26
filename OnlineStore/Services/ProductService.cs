@@ -54,27 +54,35 @@ public class ProductService(
             .ThenBy(size => size)
             .ToList();
 
-        var imageUrl = product.ImageURL ?? string.Empty;
-
         return new ProductDetailViewModel
         {
             ProductId = product.ProductID,
             ProductName = product.ProductName,
             Price = ProductMapper.FormatPrice(product.Price),
             Description = product.Description ?? string.Empty,
-            Images =
-            [
-                new ProductImageViewModel
-                {
-                    ImageUrl = imageUrl,
-                    ImageAlt = $"{product.ProductName} front view"
-                }
-            ],
+            Images = ProductMapper.ToGallery(product),
             Colors = colors,
             Sizes = sizes.Count > 0 ? sizes : DefaultSizeOrder,
             Reviews = reviews,
             ReviewCount = reviews.Count,
             AverageRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0
         };
+    }
+
+    public async Task<WishlistViewModel> GetWishlistProductsAsync(IReadOnlyList<int> productIds)
+    {
+        if (productIds.Count == 0)
+            return new WishlistViewModel();
+
+        var products = await productRepository.GetActiveProductsByIdsAsync(productIds);
+        var byId = products.ToDictionary(p => p.ProductID);
+
+        var ordered = productIds
+            .Where(byId.ContainsKey)
+            .Distinct()
+            .Select(id => ProductMapper.ToCard(byId[id]))
+            .ToList();
+
+        return new WishlistViewModel { Products = ordered };
     }
 }

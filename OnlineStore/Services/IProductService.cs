@@ -6,4 +6,5 @@ public interface IProductService
 {
     Task<ProductsIndexViewModel> GetProductsIndexAsync(ProductFilterViewModel filters);
     Task<ProductDetailViewModel?> GetProductDetailAsync(int productId);
+    Task<WishlistViewModel> GetWishlistProductsAsync(IReadOnlyList<int> productIds);
 }

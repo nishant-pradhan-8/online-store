@@ -14,7 +14,10 @@
 
 <div class="admin-card">
     <div class="admin-card__body admin-card__body--padded">
-        <form asp-action="@(isEdit ? "ProductEdit" : "ProductCreate")" method="post" class="admin-form">
+        <form asp-action="@(isEdit ? "ProductEdit" : "ProductCreate")"
+              method="post"
+              enctype="multipart/form-data"
+              class="admin-form">
             @Html.AntiForgeryToken()
             @if (isEdit)
             {
@@ -50,9 +53,37 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="ImageUrl" class="form-label"></label>
-                <input asp-for="ImageUrl" class="form-control" type="url" placeholder="https://..." />
-                <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                <label class="form-label">Product Images</label>
+                <p class="admin-form__hint">Upload up to 8 images. The first image is used as the cover photo. JPG, PNG, WEBP, or GIF.</p>
+
+                <div id="product-image-grid"
+                     class="admin-image-grid"
+                     aria-label="Product images"
+                     @(Model.ExistingImages.Count == 0 ? "hidden" : null)>
+                    @foreach (var image in Model.ExistingImages)
+                    {
+                        <label class="admin-image-card">
+                            <img src="@image.ImageUrl" alt="Product image @image.SortOrder" width="120" height="150" />
+                            @if (image.IsPrimary)
+                            {
+                                <span class="admin-image-card__badge">Cover</span>
+                            }
+                            <span class="admin-image-card__remove">
+                                <input type="checkbox" name="RemoveImageIds" value="@image.ProductImageId" />
+                                Remove
+                            </span>
+                        </label>
+                    }
+                </div>
+
+                <input asp-for="NewImages"
+                       id="product-new-images"
+                       class="form-control"
+                       type="file"
+                       accept="image/jpeg,image/png,image/webp,image/gif"
+                       multiple
+                       data-preview-target="product-image-grid" />
+                <span asp-validation-for="NewImages" class="text-danger small"></span>
             </div>
 
             <div class="mb-3 form-check">

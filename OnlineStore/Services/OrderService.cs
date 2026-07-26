@@ -231,7 +231,7 @@ public class OrderService(
             ColorName = item.ProductVariant.Color,
             Quantity = item.Quantity,
             UnitPriceDisplay = ProductMapper.FormatPrice(item.UnitPrice),
-            ImageUrl = item.ProductVariant.Product.ImageURL ?? "/images/placeholder.jpg",
+            ImageUrl = ProductMapper.ResolveCoverImage(item.ProductVariant.Product),
             ImageAlt = $"{item.ProductVariant.Product.ProductName} product image"
         };
 }

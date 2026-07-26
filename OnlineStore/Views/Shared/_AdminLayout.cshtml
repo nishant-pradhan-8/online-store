@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/toasts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -89,21 +90,14 @@
             </header>
 
             <main class="admin-content">
-                @if (TempData["SuccessMessage"] is string successMessage)
-                {
-                    <div class="admin-flash admin-flash--success" role="status">@successMessage</div>
-                }
-                @if (TempData["ErrorMessage"] is string errorMessage)
-                {
-                    <div class="admin-flash admin-flash--error" role="alert">@errorMessage</div>
-                }
-
                 @RenderBody()
             </main>
         </div>
     </div>
 
+    <partial name="_FlashToasts" />
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
+    <script src="~/js/toasts.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

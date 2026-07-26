@@ -110,7 +110,7 @@ public class CartService(
             ProductName = product.ProductName,
             PriceDisplay = ProductMapper.FormatPrice(product.Price),
             UnitPrice = product.Price,
-            ImageUrl = product.ImageURL ?? "/images/placeholder.jpg",
+            ImageUrl = ProductMapper.ResolveCoverImage(product),
             ImageAlt = $"{product.ProductName} product image",
             Size = cart.ProductVariant.Size,
             ColorHex = ColorHelper.ToHex(cart.ProductVariant.Color),

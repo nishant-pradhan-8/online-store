@@ -1,3 +1,4 @@
+using OnlineStore.Helpers;
 using OnlineStore.Models;
 using OnlineStore.Repositories;
 using OnlineStore.ViewModels;
@@ -9,7 +10,8 @@ public class AdminService(
     IUserRepository userRepository,
     IProductRepository productRepository,
     ICategoryRepository categoryRepository,
-    IOrderService orderService) : IAdminService
+    IOrderService orderService,
+    IWebHostEnvironment environment) : IAdminService
 {
     private const int LowStockThreshold = 10;
     private const int RecentOrderCount = 5;
@@ -186,8 +188,19 @@ public class AdminService(
             CategoryId = product.CategoryID,
             Description = product.Description,
             Price = product.Price,
-            ImageUrl = product.ImageURL,
             IsActive = product.IsActive,
+            ExistingImages = product.ProductImages
+                .OrderByDescending(i => i.IsPrimary)
+                .ThenBy(i => i.SortOrder)
+                .ThenBy(i => i.ProductImageID)
+                .Select(i => new AdminProductImageViewModel
+                {
+                    ProductImageId = i.ProductImageID,
+                    ImageUrl = i.ImageURL,
+                    IsPrimary = i.IsPrimary,
+                    SortOrder = i.SortOrder
+                })
+                .ToList(),
             Categories = categories
         };
     }
@@ -196,15 +209,38 @@ public class AdminService(
         AdminProductFormViewModel model,
         CancellationToken cancellationToken = default)
     {
+        var newFiles = GetValidNewImages(model.NewImages);
+        if (newFiles.Count == 0)
+            return (false, "Please upload at least one product image.");
+
+        if (newFiles.Count > ProductImageStorage.MaxImagesPerProduct)
+            return (false, $"You can upload up to {ProductImageStorage.MaxImagesPerProduct} images.");
+
+        var savedPaths = new List<string>();
+        foreach (var file in newFiles)
+        {
+            var path = await ProductImageStorage.SaveAsync(file, environment, cancellationToken);
+            if (path is null)
+                return (false, "One or more images use an unsupported file type. Use JPG, PNG, WEBP, or GIF.");
+
+            savedPaths.Add(path);
+        }
+
         var product = new Product
         {
             ProductName = model.ProductName.Trim(),
             CategoryID = model.CategoryId,
             Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
             Price = model.Price,
-            ImageURL = string.IsNullOrWhiteSpace(model.ImageUrl) ? null : model.ImageUrl.Trim(),
+            ImageURL = savedPaths[0],
             IsActive = model.IsActive,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            ProductImages = savedPaths.Select((path, index) => new ProductImage
+            {
+                ImageURL = path,
+                SortOrder = index,
+                IsPrimary = index == 0
+            }).ToList()
         };
 
         await productRepository.CreateAsync(product, cancellationToken);
@@ -222,16 +258,71 @@ public class AdminService(
         if (product is null)
             return (false, "Product not found.");
 
+        var removeIds = model.RemoveImageIds?.Distinct().ToHashSet() ?? [];
+        var remainingCount = product.ProductImages.Count(i => !removeIds.Contains(i.ProductImageID));
+        var newFiles = GetValidNewImages(model.NewImages);
+
+        if (remainingCount + newFiles.Count == 0)
+            return (false, "A product must keep at least one image.");
+
+        if (remainingCount + newFiles.Count > ProductImageStorage.MaxImagesPerProduct)
+            return (false, $"You can keep up to {ProductImageStorage.MaxImagesPerProduct} images per product.");
+
+        var imagesToRemove = product.ProductImages
+            .Where(i => removeIds.Contains(i.ProductImageID))
+            .ToList();
+
+        foreach (var image in imagesToRemove)
+        {
+            ProductImageStorage.DeleteIfLocal(image.ImageURL, environment);
+            product.ProductImages.Remove(image);
+        }
+
+        var nextSort = product.ProductImages.Count == 0
+            ? 0
+            : product.ProductImages.Max(i => i.SortOrder) + 1;
+
+        foreach (var file in newFiles)
+        {
+            var path = await ProductImageStorage.SaveAsync(file, environment, cancellationToken);
+            if (path is null)
+                return (false, "One or more images use an unsupported file type. Use JPG, PNG, WEBP, or GIF.");
+
+            product.ProductImages.Add(new ProductImage
+            {
+                ImageURL = path,
+                SortOrder = nextSort++,
+                IsPrimary = false
+            });
+        }
+
+        var ordered = product.ProductImages
+            .OrderBy(i => i.SortOrder)
+            .ThenBy(i => i.ProductImageID)
+            .ToList();
+
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].SortOrder = i;
+            ordered[i].IsPrimary = i == 0;
+        }
+
         product.ProductName = model.ProductName.Trim();
         product.CategoryID = model.CategoryId;
         product.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
         product.Price = model.Price;
-        product.ImageURL = string.IsNullOrWhiteSpace(model.ImageUrl) ? null : model.ImageUrl.Trim();
         product.IsActive = model.IsActive;
+        product.ImageURL = ordered[0].ImageURL;
 
         await productRepository.UpdateAsync(product, cancellationToken);
         return (true, null);
     }
+
+    private static List<IFormFile> GetValidNewImages(List<IFormFile>? files) =>
+        files?
+            .Where(f => f is { Length: > 0 })
+            .ToList()
+        ?? [];
 
     public async Task<(bool Success, string? ErrorMessage)> DeleteProductAsync(
         int productId,
@@ -381,7 +472,7 @@ public class AdminService(
                 ? $"{product.Category.ParentCategory.CategoryName} → {product.Category.CategoryName}"
                 : product.Category.CategoryName,
             PriceDisplay = FormatPrice(product.Price),
-            ImageUrl = product.ImageURL ?? string.Empty,
+            ImageUrl = ProductMapper.ResolveCoverImage(product),
             IsActive = product.IsActive,
             VariantCount = product.ProductVariants.Count
         };

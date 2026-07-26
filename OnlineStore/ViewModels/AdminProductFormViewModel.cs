@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace OnlineStore.ViewModels;
 
@@ -24,12 +25,23 @@ public class AdminProductFormViewModel
     [Display(Name = "Price")]
     public decimal Price { get; set; }
 
-    [StringLength(500)]
-    [Display(Name = "Image URL")]
-    public string? ImageUrl { get; set; }
-
     [Display(Name = "Active")]
     public bool IsActive { get; set; } = true;
 
+    [Display(Name = "Product Images")]
+    public List<IFormFile>? NewImages { get; set; }
+
+    public List<int> RemoveImageIds { get; set; } = [];
+
+    public IReadOnlyList<AdminProductImageViewModel> ExistingImages { get; set; } = [];
+
     public IReadOnlyList<AdminSelectOptionViewModel> Categories { get; set; } = [];
+}
+
+public class AdminProductImageViewModel
+{
+    public int ProductImageId { get; set; }
+    public string ImageUrl { get; set; } = string.Empty;
+    public bool IsPrimary { get; set; }
+    public int SortOrder { get; set; }
 }

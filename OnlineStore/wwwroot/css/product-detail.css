@@ -97,14 +97,25 @@
 }
 
 .product-detail__wishlist:hover,
-.product-detail__wishlist:focus,
-.product-detail__wishlist.is-active {
+.product-detail__wishlist:focus-visible {
   border-color: var(--primary);
-  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .product-detail__wishlist.is-active {
-  color: var(--accent);
+  color: #e11d48;
+  border-color: #e11d48;
+}
+
+.product-detail__wishlist.is-active svg path {
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.product-detail__wishlist.is-active:hover,
+.product-detail__wishlist.is-active:focus-visible {
+  outline-color: #e11d48;
 }
 
 .product-detail__title {

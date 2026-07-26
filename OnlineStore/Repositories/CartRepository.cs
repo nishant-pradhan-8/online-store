@@ -12,6 +12,9 @@ public class CartRepository(OnlineStoreDbContext context) : ICartRepository
             .Include(c => c.ProductVariant)
                 .ThenInclude(v => v.Product)
                     .ThenInclude(p => p.Category)
+            .Include(c => c.ProductVariant)
+                .ThenInclude(v => v.Product)
+                    .ThenInclude(p => p.ProductImages)
             .Where(c => c.UserID == userId)
             .OrderByDescending(c => c.AddedAt)
             .ToListAsync(cancellationToken);

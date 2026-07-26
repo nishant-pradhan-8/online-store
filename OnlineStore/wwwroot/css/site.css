@@ -4,7 +4,7 @@
   --primary: #000000;
   --accent: #3b82f6;
   --light: #ffffff;
-  --surface: #e7e7e7;
+  --surface: #f8f8f8;
   --surface-dark: #e5e5e5;
   --white: #ffffff;
   --text: #000000;
@@ -99,22 +99,6 @@ main {
   :root {
     --page-padding: 60px;
   }
-}
-
-.flash-message {
-  padding: 12px var(--page-padding);
-  font-size: 14px;
-  text-align: center;
-}
-
-.flash-message--success {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.flash-message--error {
-  background: #fdecea;
-  color: #c0392b;
 }
 
 .logout-form {

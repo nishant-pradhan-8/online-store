@@ -90,11 +90,12 @@ public class AdminController(IAdminService adminService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(20_000_000)]
     public async Task<IActionResult> ProductCreate(AdminProductFormViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
-            model.Categories = (await adminService.GetProductFormAsync(null, cancellationToken))!.Categories;
+            await PopulateProductFormLookupsAsync(model, null, cancellationToken);
             return View("ProductForm", model);
         }
 
@@ -102,7 +103,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
-            model.Categories = (await adminService.GetProductFormAsync(null, cancellationToken))!.Categories;
+            await PopulateProductFormLookupsAsync(model, null, cancellationToken);
             return View("ProductForm", model);
         }
 
@@ -112,11 +113,12 @@ public class AdminController(IAdminService adminService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(20_000_000)]
     public async Task<IActionResult> ProductEdit(AdminProductFormViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
-            model.Categories = (await adminService.GetProductFormAsync(model.ProductId, cancellationToken))!.Categories;
+            await PopulateProductFormLookupsAsync(model, model.ProductId, cancellationToken);
             return View("ProductForm", model);
         }
 
@@ -124,7 +126,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
-            model.Categories = (await adminService.GetProductFormAsync(model.ProductId, cancellationToken))!.Categories;
+            await PopulateProductFormLookupsAsync(model, model.ProductId, cancellationToken);
             return View("ProductForm", model);
         }
 
@@ -241,5 +243,15 @@ public class AdminController(IAdminService adminService) : Controller
 
         TempData["SuccessMessage"] = $"Order #{orderId} status updated to {status}.";
         return RedirectToAction(nameof(Orders), new { status });
+    }
+
+    private async Task PopulateProductFormLookupsAsync(
+        AdminProductFormViewModel model,
+        int? productId,
+        CancellationToken cancellationToken)
+    {
+        var form = await adminService.GetProductFormAsync(productId, cancellationToken);
+        model.Categories = form?.Categories ?? [];
+        model.ExistingImages = form?.ExistingImages ?? [];
     }
 }

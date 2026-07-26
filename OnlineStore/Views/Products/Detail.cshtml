@@ -42,7 +42,12 @@
         </div>
 
         <div class="product-detail__panel">
-            <button type="button" class="product-detail__wishlist" aria-label="Add @Model.ProductName to wishlist">
+            <button type="button"
+                    class="product-detail__wishlist"
+                    data-product-id="@Model.ProductId"
+                    data-product-name="@Model.ProductName"
+                    aria-pressed="false"
+                    aria-label="Add @Model.ProductName to wishlist">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path d="M12 21s-8-4.5-8-11.5a5.5 5.5 0 0 1 9.5-3.8A5.5 5.5 0 0 1 20 9.5C20 16.5 12 21 12 21Z" />
                 </svg>
@@ -85,9 +90,9 @@
             </div>
 
             <div class="product-detail__guides">
-                <a href="#">Find Your Size</a>
+                <p>Find Your Size</p>
                 <span aria-hidden="true">|</span>
-                <a href="#">Measurement Guide</a>
+                <p>Measurement Guide</p>
             </div>
 
             <form asp-controller="Cart" asp-action="Add" method="post" class="product-detail__add-form" id="product-add-form">

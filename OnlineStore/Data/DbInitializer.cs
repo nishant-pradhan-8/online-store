@@ -15,6 +15,7 @@ public static class DbInitializer
 
         await SeedCategoriesAsync(context);
         await SeedProductsAsync(context);
+        await SeedProductImagesAsync(context);
         await SeedAdminUserAsync(context);
     }
 
@@ -162,6 +163,29 @@ public static class DbInitializer
         await context.SaveChangesAsync();
     }
 
+    private static async Task SeedProductImagesAsync(OnlineStoreDbContext context)
+    {
+        var productsNeedingImages = await context.Products
+            .Include(p => p.ProductImages)
+            .Where(p => p.ProductImages.Count == 0 && p.ImageURL != null && p.ImageURL != "")
+            .ToListAsync();
+
+        if (productsNeedingImages.Count == 0)
+            return;
+
+        foreach (var product in productsNeedingImages)
+        {
+            product.ProductImages.Add(new ProductImage
+            {
+                ImageURL = product.ImageURL!,
+                SortOrder = 0,
+                IsPrimary = true
+            });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
     private static async Task SeedAdminUserAsync(OnlineStoreDbContext context)
     {
         if (await context.Users.AnyAsync())
@@ -205,7 +229,16 @@ public static class DbInitializer
             Price = price,
             ImageURL = imageUrl,
             IsActive = true,
-            CreatedAt = createdAt
+            CreatedAt = createdAt,
+            ProductImages =
+            [
+                new ProductImage
+                {
+                    ImageURL = imageUrl,
+                    SortOrder = 0,
+                    IsPrimary = true
+                }
+            ]
         };
 
         var skuPrefix = string.Concat(name.Where(char.IsLetterOrDigit).Take(8)).ToUpperInvariant();

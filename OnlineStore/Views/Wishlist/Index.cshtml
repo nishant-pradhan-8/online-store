@@ -1,0 +1,25 @@
+@model WishlistViewModel
+@{
+    ViewData["Title"] = "Favourites";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/wishlist.css" asp-append-version="true" />
+}
+
+<section class="wishlist-page">
+    <header class="wishlist-page__header">
+        <h1 class="wishlist-page__title">Favourites</h1>
+    </header>
+
+    <div id="wishlist-content"
+         class="wishlist-page__content"
+         data-items-url="@Url.Action("Items", "Wishlist")"
+         aria-live="polite">
+        <p class="wishlist-page__loading">Loading your favourites…</p>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/wishlist-page.js" type="module" asp-append-version="true"></script>
+}

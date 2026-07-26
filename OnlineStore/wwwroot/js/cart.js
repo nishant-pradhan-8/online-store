@@ -31,6 +31,12 @@ const initQuantityControls = () => {
     const input = form.querySelector('.cart-item__qty-input');
     if (!(input instanceof HTMLInputElement)) return;
 
+    const submitQuantity = () => {
+      const value = parseInt(input.value || '1', 10);
+      input.value = String(Number.isNaN(value) ? 1 : Math.min(99, Math.max(1, value)));
+      form.requestSubmit();
+    };
+
     form.querySelectorAll('.cart-item__qty-btn').forEach((btn) => {
       if (!(btn instanceof HTMLButtonElement)) return;
 
@@ -43,8 +49,12 @@ const initQuantityControls = () => {
         } else if (action === 'decrease') {
           input.value = String(Math.max(1, current - 1));
         }
+
+        submitQuantity();
       });
     });
+
+    input.addEventListener('change', submitQuantity);
   });
 };
 

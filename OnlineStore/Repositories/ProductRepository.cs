@@ -95,6 +95,17 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .Where(p => p.ProductID == productId)
             .FirstOrDefaultAsync();
 
+    public async Task<IReadOnlyList<Product>> GetActiveProductsByIdsAsync(IReadOnlyList<int> productIds)
+    {
+        if (productIds.Count == 0)
+            return [];
+
+        var uniqueIds = productIds.Distinct().ToList();
+        return await BuildProductQuery()
+            .Where(p => uniqueIds.Contains(p.ProductID))
+            .ToListAsync();
+    }
+
     public async Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync()
     {
         var products = await context.Products
@@ -115,7 +126,8 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .AsNoTracking()
             .Where(p => p.IsActive)
             .Include(p => p.Category)
-            .Include(p => p.ProductVariants);
+            .Include(p => p.ProductVariants)
+            .Include(p => p.ProductImages);
 
     public async Task<IReadOnlyList<Product>> GetAllForAdminAsync(CancellationToken cancellationToken = default) =>
         await context.Products
@@ -123,6 +135,7 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .Include(p => p.Category)
                 .ThenInclude(c => c.ParentCategory)
             .Include(p => p.ProductVariants)
+            .Include(p => p.ProductImages)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -130,6 +143,7 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         context.Products
             .Include(p => p.Category)
             .Include(p => p.ProductVariants)
+            .Include(p => p.ProductImages)
             .FirstOrDefaultAsync(p => p.ProductID == productId, cancellationToken);
 
     public async Task<Product> CreateAsync(Product product, CancellationToken cancellationToken = default)

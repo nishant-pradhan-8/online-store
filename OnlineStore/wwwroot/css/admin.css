@@ -4,7 +4,7 @@
   --primary: #000000;
   --accent: #3b82f6;
   --light: #ffffff;
-  --surface: #e7e7e7;
+  --surface: #f8f8f8;
   --surface-dark: #e5e5e5;
   --white: #ffffff;
   --text: #000000;
@@ -625,8 +625,119 @@ body.admin-body {
   font-weight: 600;
 }
 
-.admin-form {
-  max-width: 640px;
+.admin-form__hint {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.admin-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-image-card {
+  position: relative;
+  display: block;
+  border: 1px solid var(--surface-dark);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.admin-image-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.admin-image-card__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  background: var(--primary);
+  color: var(--white);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-image-card__remove {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  font-size: 0.75rem;
+  background: var(--white);
+  border-top: 1px solid var(--surface-dark);
+}
+
+.admin-image-card:has(input:checked) {
+  outline: 2px solid #dc2626;
+  outline-offset: 1px;
+}
+
+.admin-image-grid[hidden] {
+  display: none;
+}
+
+.admin-image-card--preview {
+  cursor: default;
+}
+
+.admin-image-card__media {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.admin-image-card--preview .admin-image-card__badge {
+  background: var(--accent);
+  z-index: 1;
+}
+
+.admin-image-card__dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-image-card__dismiss:hover,
+.admin-image-card__dismiss:focus {
+  background: #dc2626;
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.admin-image-card__name {
+  display: block;
+  padding: 8px;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--surface-dark);
+  background: var(--white);
 }
 
 .admin-form .form-label {

@@ -1,3 +1,5 @@
+import { getWishlistIds, toggleWishlistId } from './wishlist-storage.js';
+
 const initGallery = () => {
   const mainImage = document.getElementById('product-main-image');
   const thumbs = document.querySelectorAll('.product-detail__thumb');
@@ -87,14 +89,34 @@ const initAddToCart = () => {
   });
 };
 
+/**
+ * @param {HTMLButtonElement} button
+ * @param {boolean} isActive
+ * @param {string} productName
+ */
+const setWishlistButtonState = (button, isActive, productName) => {
+  button.classList.toggle('is-active', isActive);
+  button.setAttribute('aria-pressed', String(isActive));
+  button.setAttribute(
+    'aria-label',
+    isActive ? `Remove ${productName} from wishlist` : `Add ${productName} to wishlist`
+  );
+};
+
 const initWishlist = () => {
   const wishlist = document.querySelector('.product-detail__wishlist');
   if (!(wishlist instanceof HTMLButtonElement)) return;
 
+  const productId = Number(wishlist.dataset.productId);
+  if (!Number.isInteger(productId) || productId <= 0) return;
+
+  const productName = wishlist.dataset.productName || 'product';
+
+  setWishlistButtonState(wishlist, getWishlistIds().includes(productId), productName);
+
   wishlist.addEventListener('click', () => {
-    wishlist.classList.toggle('is-active');
-    const isActive = wishlist.classList.contains('is-active');
-    wishlist.setAttribute('aria-label', isActive ? 'Remove from wishlist' : 'Add to wishlist');
+    const isActive = toggleWishlistId(productId);
+    setWishlistButtonState(wishlist, isActive, productName);
   });
 };
 

@@ -37,5 +37,7 @@ public class Product
 
     public virtual ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
 
+    public virtual ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
+
     public virtual ICollection<Feedback> Feedbacks { get; set; } = new List<Feedback>();
 }

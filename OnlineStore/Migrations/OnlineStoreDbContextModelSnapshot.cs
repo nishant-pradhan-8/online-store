@@ -234,6 +234,35 @@ namespace OnlineStore.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.ProductImage", b =>
+                {
+                    b.Property<int>("ProductImageID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductImageID"));
+
+                    b.Property<string>("ImageURL")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductImageID");
+
+                    b.HasIndex("ProductID");
+
+                    b.ToTable("ProductImages");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.ProductVariant", b =>
                 {
                     b.Property<int>("VariantID")
@@ -420,6 +449,17 @@ namespace OnlineStore.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.ProductImage", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Product", "Product")
+                        .WithMany("ProductImages")
+                        .HasForeignKey("ProductID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.ProductVariant", b =>
                 {
                     b.HasOne("OnlineStore.Models.Product", "Product")
@@ -448,6 +488,8 @@ namespace OnlineStore.Migrations
             modelBuilder.Entity("OnlineStore.Models.Product", b =>
                 {
                     b.Navigation("Feedbacks");
+
+                    b.Navigation("ProductImages");
 
                     b.Navigation("ProductVariants");
                 });

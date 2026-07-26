@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/toasts.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="auth-body">
@@ -23,15 +24,6 @@
         </header>
 
         <main class="auth-main" role="main">
-            @if (TempData["SuccessMessage"] is string successMessage)
-            {
-                <div class="auth-alert auth-alert--success" role="status">@successMessage</div>
-            }
-            @if (TempData["ErrorMessage"] is string errorMessage)
-            {
-                <div class="auth-alert auth-alert--error" role="alert">@errorMessage</div>
-            }
-
             @RenderBody()
         </main>
 
@@ -40,6 +32,9 @@
         </footer>
     </div>
 
+    <partial name="_FlashToasts" />
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/toasts.js" asp-append-version="true"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

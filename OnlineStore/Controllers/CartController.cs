@@ -51,8 +51,8 @@ public class CartController(ICartService cartService) : Controller
         var userId = SessionHelper.GetUserId(HttpContext)!.Value;
         var result = await cartService.UpdateAsync(userId, model, cancellationToken);
 
-        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
-            result.Success ? "Cart updated." : result.ErrorMessage;
+        if (!result.Success)
+            TempData["ErrorMessage"] = result.ErrorMessage;
 
         return RedirectToAction(nameof(Index));
     }

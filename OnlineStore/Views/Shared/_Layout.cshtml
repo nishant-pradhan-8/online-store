@@ -1,4 +1,14 @@
-﻿<!DOCTYPE html>
+﻿@inject OnlineStore.Services.ICartService CartService
+@{
+    var cartUserId = SessionHelper.GetUserId(Context);
+    var cartCount = cartUserId is int userId
+        ? await CartService.GetItemCountAsync(userId)
+        : 0;
+    var cartLabel = cartCount == 1
+        ? "Shopping cart, 1 item"
+        : $"Shopping cart, {cartCount} items";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -8,19 +18,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/toasts.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     <div class="page-wrapper">
-        @if (TempData["SuccessMessage"] is string successMessage)
-        {
-            <div class="flash-message flash-message--success" role="status">@successMessage</div>
-        }
-        @if (TempData["ErrorMessage"] is string errorMessage)
-        {
-            <div class="flash-message flash-message--error" role="alert">@errorMessage</div>
-        }
-
         <div class="top-bar">
             <div class="top-bar__inner">
                 <div class="top-bar__social" aria-label="Social media">
@@ -88,19 +90,23 @@
                         </a>
                     }
 
-                    <button type="button" class="header-utils__btn" aria-label="Wishlist">
+                    <a asp-controller="Wishlist" asp-action="Index" class="header-utils__btn" aria-label="Favourites">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path d="M12 21s-8-4.5-8-11.5a5.5 5.5 0 0 1 9.5-3.8A5.5 5.5 0 0 1 20 9.5C20 16.5 12 21 12 21Z" />
                         </svg>
-                    </button>
+                        <span id="wishlist-badge" class="header-utils__badge" hidden>0</span>
+                    </a>
 
-                    <a asp-controller="Cart" asp-action="Index" class="header-utils__btn header-utils__cart" aria-label="Shopping cart, 3 items">
+                    <a asp-controller="Cart" asp-action="Index" class="header-utils__btn header-utils__cart" aria-label="@cartLabel">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6Z" />
                             <path d="M3 6h18" />
                             <path d="M16 10a4 4 0 0 1-8 0" />
                         </svg>
-                        <span class="header-utils__badge">3</span>
+                        @if (cartCount > 0)
+                        {
+                            <span class="header-utils__badge">@cartCount</span>
+                        }
                     </a>
                     </div>
 
@@ -119,38 +125,46 @@
 
         <footer class="site-footer">
             <div class="site-footer__inner">
-                <div class="footer-columns">
-                    <div class="footer-col">
-                        <h4 class="footer-col__heading">Info</h4>
-                        <ul>
-                            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                            <li><a asp-controller="Products" asp-action="Index">Products</a></li>
-                            <li><a asp-controller="Home" asp-action="About">About</a></li>
-                            <li><a asp-controller="Feedback" asp-action="General">Feedback</a></li>
-                       
-                        </ul>
+                <div class="site-footer__top">
+                    <div class="site-footer__brand">
+                        <a asp-controller="Home" asp-action="Index" class="site-footer__brand-link" aria-label="XIV QR Home">
+                            <span class="site-footer__brand-name">XIV QR</span>
+                        </a>
+                        <p class="site-footer__tagline">Online Clothing Store</p>
                     </div>
-                  
-                    <div class="footer-col footer-col--socials">
-                        <h4 class="footer-col__heading">Socials</h4>
-                        <ul>
-                            <li><a href="#">IG</a></li>
-                            <li><a href="#">FB</a></li>
-                            <li><a href="#">TW</a></li>
-                        </ul>
+
+                    <nav class="site-footer__nav" aria-label="Footer">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <a asp-controller="Products" asp-action="Index">Products</a>
+                        <a asp-controller="Home" asp-action="About">About</a>
+                        <a asp-controller="Feedback" asp-action="General">Feedback</a>
+                        <a asp-controller="Orders" asp-action="History">Orders</a>
+                    </nav>
+
+                    <div class="site-footer__social" aria-label="Social media">
+                        <a href="#" aria-label="Instagram">
+                            <img src="~/images/logos/instagram-svgrepo-com.svg" width="16" height="16" alt="" />
+                        </a>
+                        <a href="#" aria-label="Facebook">
+                            <img src="~/images/logos/facebook-svgrepo-com.svg" width="16" height="16" alt="" />
+                        </a>
+                        <a href="#" aria-label="LinkedIn">
+                            <img src="~/images/logos/linkedin-svgrepo-com.svg" width="16" height="16" alt="" />
+                        </a>
                     </div>
                 </div>
 
-                <p class="footer-logo" aria-label="XIV QR">
-                    <span>XIV</span>
-                    <span>QR</span>
-                </p>
-
-                <p class="footer-bottom">&copy; 2024 — Copyright</p>
+                <div class="site-footer__bottom">
+                    <p class="site-footer__copy">&copy; @DateTime.UtcNow.Year XIV QR. All rights reserved.</p>
+                    <p class="site-footer__note">You Deserve To Look Good!</p>
+                </div>
             </div>
         </footer>
     </div>
 
+    <partial name="_FlashToasts" />
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/toasts.js" asp-append-version="true"></script>
     <script src="~/js/home.js" type="module" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

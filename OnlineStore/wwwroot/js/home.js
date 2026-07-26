@@ -1,3 +1,5 @@
+import { getWishlistIds } from './wishlist-storage.js';
+
 const DEFAULT_SCROLL_STEP = 300;
 const GAP_FALLBACK_PX = 16;
 
@@ -96,10 +98,28 @@ const initMobileNav = () => {
   });
 };
 
+const updateWishlistBadge = () => {
+  const badge = document.getElementById('wishlist-badge');
+  if (!(badge instanceof HTMLElement)) return;
+
+  const count = getWishlistIds().length;
+  badge.textContent = String(count);
+  badge.hidden = count === 0;
+};
+
+const initWishlistBadge = () => {
+  updateWishlistBadge();
+  window.addEventListener('wishlist:changed', updateWishlistBadge);
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'xivqr-wishlist') updateWishlistBadge();
+  });
+};
+
 const initHomePage = () => {
   initCarousel('.product-row--new', '.carousel-btn--new-prev', '.carousel-btn--new-next');
   initHeroBanner();
   initMobileNav();
+  initWishlistBadge();
 };
 
 initHomePage();
