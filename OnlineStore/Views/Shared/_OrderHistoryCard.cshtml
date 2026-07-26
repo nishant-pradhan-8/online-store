@@ -1,6 +1,7 @@
 @model OnlineStore.ViewModels.OrderHistoryItemViewModel
 @{
     var statusClass = Model.Status.ToLowerInvariant();
+    var statusLabel = string.IsNullOrWhiteSpace(Model.StatusDisplay) ? Model.Status : Model.StatusDisplay;
 }
 
 <article class="order-card">
@@ -9,7 +10,7 @@
             <h2 class="order-card__number">Order @Model.OrderNumber</h2>
             <p class="order-card__date">Placed on @Model.OrderDateDisplay</p>
         </div>
-        <span class="order-card__status order-card__status--@statusClass">@Model.Status</span>
+        <span class="order-card__status order-card__status--@statusClass">@statusLabel</span>
     </header>
 
     <div class="order-card__items">

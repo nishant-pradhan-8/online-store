@@ -1,3 +1,5 @@
+using OnlineStore.Models;
+
 namespace OnlineStore.Repositories;
 
 public interface IOrderRepository
@@ -10,7 +12,11 @@ public interface IOrderRepository
     Task<IReadOnlyDictionary<string, int>> GetOrderCountsByStatusAsync(IReadOnlyList<string> statuses, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<(string ProductName, int QuantitySold)>> GetTopProductsByQuantityAsync(int count, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<(string CategoryName, decimal Revenue)>> GetRevenueByTopLevelCategoryAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Models.Order>> GetRecentOrdersAsync(int count, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Models.Order>> GetOrdersByStatusAsync(string status, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Order>> GetRecentOrdersAsync(int count, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(string status, CancellationToken cancellationToken = default);
+    Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default);
+    Task<Order?> GetByIdForUserAsync(int orderId, int userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+    Task<Order> PlaceOrderAsync(Order order, CancellationToken cancellationToken = default);
     Task<bool> UpdateStatusAsync(int orderId, string status, CancellationToken cancellationToken = default);
 }

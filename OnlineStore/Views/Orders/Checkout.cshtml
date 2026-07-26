@@ -1,0 +1,88 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="orders-page">
+    <div class="orders-page__inner">
+        <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Cart" asp-action="Index">Cart</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Checkout</span>
+        </nav>
+
+        <h1 class="orders-page__title">Checkout</h1>
+
+        <div class="checkout-layout">
+            <form asp-action="Checkout" method="post" class="checkout-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <section class="checkout-section">
+                    <h2 class="checkout-section__title">Shipping Address</h2>
+                    <div class="checkout-field">
+                        <label asp-for="ShippingAddress"></label>
+                        <textarea asp-for="ShippingAddress" rows="4" class="checkout-input" placeholder="Street, city, postal code, country"></textarea>
+                        <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                    </div>
+                </section>
+
+                <section class="checkout-section">
+                    <h2 class="checkout-section__title">Payment Method</h2>
+                    <div class="checkout-field">
+                        <label asp-for="PaymentMethod"></label>
+                        <select asp-for="PaymentMethod" class="checkout-input"
+                                asp-items="@(new SelectList(Model.PaymentMethods))">
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+                </section>
+
+                <button type="submit" class="checkout-submit">Place Order</button>
+            </form>
+
+            <aside class="checkout-summary" aria-label="Order summary">
+                <h2 class="checkout-section__title">Order Summary</h2>
+
+                <ul class="checkout-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li class="checkout-item">
+                            <img src="@item.ImageUrl" alt="@item.ImageAlt" width="56" height="70" loading="lazy" />
+                            <div>
+                                <p class="checkout-item__name">@item.ProductName</p>
+                                <p class="checkout-item__meta">@item.ColorName · Size @item.Size · Qty @item.Quantity</p>
+                            </div>
+                            <span>@item.PriceDisplay</span>
+                        </li>
+                    }
+                </ul>
+
+                <dl class="checkout-totals">
+                    <div>
+                        <dt>Subtotal</dt>
+                        <dd>@Model.SubtotalDisplay</dd>
+                    </div>
+                    <div>
+                        <dt>Shipping</dt>
+                        <dd>@Model.ShippingDisplay</dd>
+                    </div>
+                    <div class="checkout-totals__total">
+                        <dt>Total</dt>
+                        <dd>@Model.TotalDisplay</dd>
+                    </div>
+                </dl>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

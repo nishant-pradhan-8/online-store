@@ -6,6 +6,7 @@ public class OrderHistoryItemViewModel
     public string OrderNumber { get; set; } = string.Empty;
     public string OrderDateDisplay { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string StatusDisplay { get; set; } = string.Empty;
     public string TotalDisplay { get; set; } = string.Empty;
     public int ItemCount { get; set; }
     public string PaymentMethod { get; set; } = string.Empty;

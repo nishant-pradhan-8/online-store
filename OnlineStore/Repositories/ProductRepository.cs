@@ -160,4 +160,23 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         context.ProductVariants
             .AsNoTracking()
             .CountAsync(v => v.StockQuantity > 0 && v.StockQuantity <= threshold, cancellationToken);
+
+    public Task<ProductVariant?> GetVariantByIdAsync(int variantId, CancellationToken cancellationToken = default) =>
+        context.ProductVariants
+            .Include(v => v.Product)
+            .FirstOrDefaultAsync(v => v.VariantID == variantId, cancellationToken);
+
+    public Task<ProductVariant?> GetVariantByOptionsAsync(
+        int productId,
+        string size,
+        string color,
+        CancellationToken cancellationToken = default) =>
+        context.ProductVariants
+            .Include(v => v.Product)
+            .FirstOrDefaultAsync(
+                v => v.ProductID == productId
+                    && v.Size == size
+                    && v.Color == color
+                    && v.Product.IsActive,
+                cancellationToken);
 }

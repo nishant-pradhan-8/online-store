@@ -137,6 +137,68 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
             .ThenByDescending(o => o.OrderID)
             .ToListAsync(cancellationToken);
 
+    public Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default) =>
+        context.Orders
+            .FirstOrDefaultAsync(o => o.OrderID == orderId, cancellationToken);
+
+    public Task<Order?> GetByIdForUserAsync(int orderId, int userId, CancellationToken cancellationToken = default) =>
+        context.Orders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.ProductVariant)
+                    .ThenInclude(v => v.Product)
+            .FirstOrDefaultAsync(o => o.OrderID == orderId && o.UserID == userId, cancellationToken);
+
+    public async Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default) =>
+        await context.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.ProductVariant)
+                    .ThenInclude(v => v.Product)
+            .Where(o => o.UserID == userId)
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.OrderID)
+            .ToListAsync(cancellationToken);
+
+    public async Task<Order> PlaceOrderAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            foreach (var item in order.OrderItems)
+            {
+                var variant = await context.ProductVariants
+                    .FirstOrDefaultAsync(v => v.VariantID == item.VariantID, cancellationToken)
+                    ?? throw new InvalidOperationException($"Variant {item.VariantID} was not found.");
+
+                if (variant.StockQuantity < item.Quantity)
+                    throw new InvalidOperationException($"Insufficient stock for SKU {variant.SKU}.");
+
+                variant.StockQuantity -= item.Quantity;
+            }
+
+            context.Orders.Add(order);
+
+            var cartItems = await context.CartItems
+                .Where(c => c.UserID == order.UserID)
+                .ToListAsync(cancellationToken);
+
+            context.CartItems.RemoveRange(cartItems);
+
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return order;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
     public async Task<bool> UpdateStatusAsync(int orderId, string status, CancellationToken cancellationToken = default)
     {
         var order = await context.Orders.FirstOrDefaultAsync(o => o.OrderID == orderId, cancellationToken);

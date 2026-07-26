@@ -8,7 +8,8 @@ public class AdminService(
     IOrderRepository orderRepository,
     IUserRepository userRepository,
     IProductRepository productRepository,
-    ICategoryRepository categoryRepository) : IAdminService
+    ICategoryRepository categoryRepository,
+    IOrderService orderService) : IAdminService
 {
     private const int LowStockThreshold = 10;
     private const int RecentOrderCount = 5;
@@ -342,17 +343,11 @@ public class AdminService(
         };
     }
 
-    public async Task<(bool Success, string? ErrorMessage)> UpdateOrderStatusAsync(
+    public Task<(bool Success, string? ErrorMessage)> UpdateOrderStatusAsync(
         int orderId,
         string status,
-        CancellationToken cancellationToken = default)
-    {
-        if (!Statuses.Contains(status))
-            return (false, "Invalid order status.");
-
-        var updated = await orderRepository.UpdateStatusAsync(orderId, status, cancellationToken);
-        return updated ? (true, null) : (false, "Order not found.");
-    }
+        CancellationToken cancellationToken = default) =>
+        orderService.UpdateStatusAsync(orderId, status, cancellationToken);
 
     private static AdminUserRowViewModel MapUserRow(User user) =>
         new()

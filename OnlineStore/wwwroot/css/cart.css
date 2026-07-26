@@ -65,6 +65,35 @@
   padding: 24px 0;
 }
 
+.cart-empty__link {
+  display: inline-flex;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: underline;
+}
+
+.cart-item__remove-form {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  margin: 0;
+}
+
+.cart-item__remove-form .cart-item__remove {
+  position: static;
+}
+
+.cart-item__update-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
 /* ── Cart Item ────────────────────────────────────────────── */
 
 .cart-item {
@@ -190,7 +219,8 @@
   opacity: 1;
 }
 
-.cart-item__qty-value {
+.cart-item__qty-value,
+.cart-item__qty-input {
   width: 36px;
   height: 32px;
   display: flex;
@@ -200,6 +230,19 @@
   font-weight: 500;
   border-top: 1px solid #cccccc;
   border-bottom: 1px solid #cccccc;
+  border-left: none;
+  border-right: none;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  background: transparent;
+  padding: 0;
+}
+
+.cart-item__qty-input::-webkit-outer-spin-button,
+.cart-item__qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .cart-item__refresh {
@@ -345,6 +388,9 @@
 }
 
 .cart-summary__checkout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   padding: 18px 24px;
   background: #e8e8e8;
@@ -354,20 +400,22 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text);
+  text-decoration: none;
   transition: background 0.2s, border-color 0.2s, opacity 0.2s;
 }
 
-.cart-summary__checkout:not(:disabled):hover,
-.cart-summary__checkout:not(:disabled):focus {
+.cart-summary__checkout:not(.is-disabled):hover,
+.cart-summary__checkout:not(.is-disabled):focus {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--white);
   opacity: 1;
 }
 
-.cart-summary__checkout:disabled {
+.cart-summary__checkout.is-disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* ── Desktop ──────────────────────────────────────────────── */

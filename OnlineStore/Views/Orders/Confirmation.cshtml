@@ -1,0 +1,70 @@
+@model OrderConfirmationViewModel
+@{
+    ViewData["Title"] = "Order Confirmation";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="orders-page">
+    <div class="orders-page__inner">
+        <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Orders" asp-action="History">Orders</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Confirmation</span>
+        </nav>
+
+        <div class="order-confirm">
+            <p class="order-confirm__eyebrow">Thank you</p>
+            <h1 class="orders-page__title">Order Confirmed</h1>
+            <p class="order-confirm__lead">
+                Your order <strong>@Model.OrderNumber</strong> was placed on @Model.OrderDateDisplay.
+                A confirmation email has been sent where SMTP is configured.
+            </p>
+
+            <dl class="order-confirm__meta">
+                <div>
+                    <dt>Status</dt>
+                    <dd>@Model.StatusDisplay</dd>
+                </div>
+                <div>
+                    <dt>Payment</dt>
+                    <dd>@Model.PaymentMethod</dd>
+                </div>
+                <div>
+                    <dt>Total</dt>
+                    <dd>@Model.TotalDisplay</dd>
+                </div>
+            </dl>
+
+            <div class="order-confirm__address">
+                <h2>Shipping Address</h2>
+                <p>@Model.ShippingAddress</p>
+            </div>
+
+            <div class="order-card__items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="order-card__item">
+                        <div class="order-card__item-media">
+                            <img src="@item.ImageUrl" alt="@item.ImageAlt" loading="lazy" />
+                        </div>
+                        <div class="order-card__item-info">
+                            <p class="order-card__item-name">@item.ProductName</p>
+                            <p class="order-card__item-variant">@item.ColorName · Size @item.Size · Qty @item.Quantity</p>
+                        </div>
+                        <p class="order-card__item-price">@item.UnitPriceDisplay</p>
+                    </div>
+                }
+            </div>
+
+            <div class="order-confirm__actions">
+                <a asp-action="Status" asp-route-id="@Model.OrderId" class="order-card__track">Track Order</a>
+                <a asp-action="History" class="order-confirm__secondary">View Order History</a>
+            </div>
+        </div>
+    </div>
+</div>

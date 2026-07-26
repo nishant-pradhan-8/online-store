@@ -26,15 +26,28 @@ const initGallery = () => {
   });
 };
 
+const syncHiddenInput = (id, value) => {
+  const input = document.getElementById(id);
+  if (input instanceof HTMLInputElement) {
+    input.value = value;
+  }
+};
+
 const initColorSelection = () => {
   const colors = document.querySelectorAll('.product-detail__color');
 
-  colors.forEach((color) => {
+  colors.forEach((color, index) => {
     if (!(color instanceof HTMLButtonElement)) return;
+
+    if (index === 0) {
+      color.classList.add('is-active');
+      syncHiddenInput('selected-color', color.dataset.color ?? '');
+    }
 
     color.addEventListener('click', () => {
       colors.forEach((item) => item.classList.remove('is-active'));
       color.classList.add('is-active');
+      syncHiddenInput('selected-color', color.dataset.color ?? '');
     });
   });
 };
@@ -42,13 +55,35 @@ const initColorSelection = () => {
 const initSizeSelection = () => {
   const sizes = document.querySelectorAll('.product-detail__size');
 
-  sizes.forEach((size) => {
+  sizes.forEach((size, index) => {
     if (!(size instanceof HTMLButtonElement)) return;
+
+    if (index === 0) {
+      size.classList.add('is-active');
+      syncHiddenInput('selected-size', size.dataset.size ?? '');
+    }
 
     size.addEventListener('click', () => {
       sizes.forEach((item) => item.classList.remove('is-active'));
       size.classList.add('is-active');
+      syncHiddenInput('selected-size', size.dataset.size ?? '');
     });
+  });
+};
+
+const initAddToCart = () => {
+  const form = document.getElementById('product-add-form');
+  if (!(form instanceof HTMLFormElement)) return;
+
+  form.addEventListener('submit', (event) => {
+    const color = document.getElementById('selected-color');
+    const size = document.getElementById('selected-size');
+
+    if (!(color instanceof HTMLInputElement) || !(size instanceof HTMLInputElement)
+        || !color.value || !size.value) {
+      event.preventDefault();
+      window.alert('Please select a color and size.');
+    }
   });
 };
 
@@ -67,6 +102,7 @@ const initProductDetail = () => {
   initGallery();
   initColorSelection();
   initSizeSelection();
+  initAddToCart();
   initWishlist();
 };
 

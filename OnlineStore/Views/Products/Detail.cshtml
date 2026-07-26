@@ -82,7 +82,14 @@
                 <a href="#">Measurement Guide</a>
             </div>
 
-            <button type="button" class="product-detail__add">Add</button>
+            <form asp-controller="Cart" asp-action="Add" method="post" class="product-detail__add-form" id="product-add-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ProductId" value="@Model.ProductId" />
+                <input type="hidden" name="Color" id="selected-color" value="" />
+                <input type="hidden" name="Size" id="selected-size" value="" />
+                <input type="hidden" name="Quantity" value="1" />
+                <button type="submit" class="product-detail__add">Add</button>
+            </form>
         </div>
     </div>
 </div>

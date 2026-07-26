@@ -1,8 +1,6 @@
 @model OnlineStore.ViewModels.CartIndexViewModel
 @{
     ViewData["Title"] = "Shopping Bag";
-    var subtotal = Model.Items.Sum(i => i.UnitPrice * i.Quantity);
-    var total = subtotal + Model.Shipping;
 }
 
 @section Styles {
@@ -21,18 +19,6 @@
                         id="cart-tab-bag"
                         data-tab="bag">
                     Shopping Bag
-                </button>
-                <button type="button"
-                        class="cart-tabs__tab"
-                        role="tab"
-                        aria-selected="false"
-                        aria-controls="cart-panel-favourites"
-                        id="cart-tab-favourites"
-                        data-tab="favourites">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path d="M12 21s-8-4.5-8-11.5a5.5 5.5 0 0 1 9.5-3.8A5.5 5.5 0 0 1 20 9.5C20 16.5 12 21 12 21Z" />
-                    </svg>
-                    Favourites
                 </button>
             </div>
 
@@ -53,15 +39,8 @@
                     else
                     {
                         <p class="cart-empty">Your shopping bag is empty.</p>
+                        <a asp-controller="Products" asp-action="Index" class="cart-empty__link">Browse Products</a>
                     }
-                </div>
-
-                <div class="cart-panel"
-                     role="tabpanel"
-                     id="cart-panel-favourites"
-                     aria-labelledby="cart-tab-favourites"
-                     hidden>
-                    <p class="cart-empty">You have no saved favourites yet.</p>
                 </div>
             </div>
         </div>
@@ -72,11 +51,11 @@
             <dl class="cart-summary__rows">
                 <div class="cart-summary__row">
                     <dt>Subtotal</dt>
-                    <dd id="cart-subtotal" data-value="@subtotal">$@subtotal.ToString("0")</dd>
+                    <dd id="cart-subtotal">@Model.SubtotalDisplay</dd>
                 </div>
                 <div class="cart-summary__row">
                     <dt>Shipping</dt>
-                    <dd id="cart-shipping" data-value="@Model.Shipping">$@Model.Shipping.ToString("0")</dd>
+                    <dd id="cart-shipping">@Model.ShippingDisplay</dd>
                 </div>
             </dl>
 
@@ -85,18 +64,21 @@
             <dl class="cart-summary__rows cart-summary__rows--total">
                 <div class="cart-summary__row">
                     <dt>Total (Tax Incl.)</dt>
-                    <dd id="cart-total" data-value="@total">$@total.ToString("0")</dd>
+                    <dd id="cart-total">@Model.TotalDisplay</dd>
                 </div>
             </dl>
 
-            <label class="cart-summary__terms">
-                <input type="checkbox" id="cart-terms" />
-                <span>I agree to the <a href="#">Terms and Conditions</a></span>
-            </label>
+            @if (Model.Items.Count > 0)
+            {
+                <label class="cart-summary__terms">
+                    <input type="checkbox" id="cart-terms" />
+                    <span>I agree to the <a asp-controller="Home" asp-action="About">Terms and Conditions</a></span>
+                </label>
 
-            <button type="button" class="cart-summary__checkout" id="cart-checkout" disabled>
-                Continue
-            </button>
+                <a asp-controller="Orders" asp-action="Checkout" class="cart-summary__checkout is-disabled" id="cart-checkout" aria-disabled="true">
+                    Continue
+                </a>
+            }
         </aside>
     </div>
 </div>

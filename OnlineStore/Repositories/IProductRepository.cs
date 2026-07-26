@@ -16,4 +16,6 @@ public interface IProductRepository
     Task<bool> UpdateAsync(Product product, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int productId, CancellationToken cancellationToken = default);
     Task<int> CountLowStockVariantsAsync(int threshold, CancellationToken cancellationToken = default);
+    Task<ProductVariant?> GetVariantByIdAsync(int variantId, CancellationToken cancellationToken = default);
+    Task<ProductVariant?> GetVariantByOptionsAsync(int productId, string size, string color, CancellationToken cancellationToken = default);
 }

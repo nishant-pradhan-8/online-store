@@ -438,7 +438,7 @@ body.admin-body {
 }
 
 .admin-card__body {
-  padding: 0;
+  padding: 1rem;
 }
 
 .admin-card__body--padded {

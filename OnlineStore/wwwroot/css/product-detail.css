@@ -225,6 +225,10 @@
   opacity: 1;
 }
 
+.product-detail__add-form {
+  margin: 0;
+}
+
 .product-detail__add {
   width: 100%;
   padding: 18px 24px;
@@ -235,6 +239,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text);
+  cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
 
