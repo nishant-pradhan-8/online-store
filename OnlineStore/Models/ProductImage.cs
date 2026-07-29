@@ -16,6 +16,13 @@ public class ProductImage
     [MaxLength(500)]
     public string ImageURL { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Optional color name matching a product variant color.
+    /// Null means the image is part of the shared product gallery.
+    /// </summary>
+    [MaxLength(50)]
+    public string? Color { get; set; }
+
     [Required]
     public int SortOrder { get; set; }
 

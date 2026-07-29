@@ -54,7 +54,11 @@
 
             <div class="mb-3">
                 <label class="form-label">Product Images</label>
-                <p class="admin-form__hint">Upload up to 8 images. The first image is used as the cover photo. JPG, PNG, WEBP, or GIF.</p>
+                <p class="admin-form__hint">
+                    Upload up to 8 images. The first image is used as the cover photo.
+                    Leave color as “Shared” for the normal gallery, or pick a color that matches a product variant
+                    (same name as the storefront swatches). JPG, PNG, WEBP, or GIF.
+                </p>
 
                 <div id="product-image-grid"
                      class="admin-image-grid"
@@ -62,18 +66,49 @@
                      @(Model.ExistingImages.Count == 0 ? "hidden" : null)>
                     @foreach (var image in Model.ExistingImages)
                     {
-                        <label class="admin-image-card">
+                        <div class="admin-image-card">
                             <img src="@image.ImageUrl" alt="Product image @image.SortOrder" width="120" height="150" />
                             @if (image.IsPrimary)
                             {
                                 <span class="admin-image-card__badge">Cover</span>
                             }
-                            <span class="admin-image-card__remove">
-                                <input type="checkbox" name="RemoveImageIds" value="@image.ProductImageId" />
-                                Remove
-                            </span>
-                        </label>
+                            <div class="admin-image-card__meta">
+                                <label class="admin-image-card__color-label" for="image-color-@image.ProductImageId">Color</label>
+                                <select id="image-color-@image.ProductImageId"
+                                        name="ImageColors[@image.ProductImageId]"
+                                        class="form-select form-select-sm admin-image-card__color">
+                                    <option value="">Shared gallery</option>
+                                    @foreach (var color in Model.AvailableColors)
+                                    {
+                                        if (string.Equals(image.Color, color, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <option value="@color" selected>@color</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@color">@color</option>
+                                        }
+                                    }
+                                </select>
+                                <label class="admin-image-card__remove">
+                                    <input type="checkbox" name="RemoveImageIds" value="@image.ProductImageId" />
+                                    Remove
+                                </label>
+                            </div>
+                        </div>
                     }
+                </div>
+
+                <div class="mb-2">
+                    <label asp-for="NewImageColor" class="form-label"></label>
+                    <select asp-for="NewImageColor" class="form-select">
+                        <option value="">Shared gallery</option>
+                        @foreach (var color in Model.AvailableColors)
+                        {
+                            <option value="@color">@color</option>
+                        }
+                    </select>
+                    <p class="admin-form__hint">Applies to all images you upload below in this save.</p>
                 </div>
 
                 <input asp-for="NewImages"

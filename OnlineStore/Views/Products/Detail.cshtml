@@ -1,7 +1,15 @@
 @model OnlineStore.ViewModels.ProductDetailViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = Model.ProductName;
     var mainImage = Model.Images.FirstOrDefault();
+    var galleryJson = JsonSerializer.Serialize(
+        Model.Images.Select(i => new
+        {
+            url = i.ImageUrl,
+            alt = i.ImageAlt,
+            color = i.Color ?? string.Empty
+        }));
 }
 
 @section Styles {
@@ -9,9 +17,11 @@
     <link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
 }
 
+<script type="application/json" id="product-gallery-data">@Html.Raw(galleryJson)</script>
+
 <div class="product-detail-page">
     <div class="product-detail">
-        <div class="product-detail__gallery">
+        <div class="product-detail__gallery" id="product-gallery">
             @if (mainImage is not null)
             {
                 <div class="product-detail__main-image">
@@ -21,24 +31,26 @@
                 </div>
             }
 
-            @if (Model.Images.Count > 1)
-            {
-                <div class="product-detail__thumbs" role="tablist" aria-label="Product images">
-                    @for (var i = 0; i < Model.Images.Count; i++)
-                    {
-                        var image = Model.Images[i];
-                        <button type="button"
-                                class="product-detail__thumb@(i == 0 ? " is-active" : "")"
-                                role="tab"
-                                aria-selected="@(i == 0 ? "true" : "false")"
-                                aria-label="@image.ImageAlt"
-                                data-image-url="@image.ImageUrl"
-                                data-image-alt="@image.ImageAlt">
-                            <img src="@image.ImageUrl" alt="" loading="lazy" />
-                        </button>
-                    }
-                </div>
-            }
+            <div class="product-detail__thumbs"
+                 id="product-thumbs"
+                 role="tablist"
+                 aria-label="Product images"
+                 @(Model.Images.Count <= 1 ? "hidden" : null)>
+                @for (var i = 0; i < Model.Images.Count; i++)
+                {
+                    var image = Model.Images[i];
+                    <button type="button"
+                            class="product-detail__thumb@(i == 0 ? " is-active" : "")"
+                            role="tab"
+                            aria-selected="@(i == 0 ? "true" : "false")"
+                            aria-label="@image.ImageAlt"
+                            data-image-url="@image.ImageUrl"
+                            data-image-alt="@image.ImageAlt"
+                            data-color="@(image.Color ?? "")">
+                        <img src="@image.ImageUrl" alt="" loading="lazy" />
+                    </button>
+                }
+            </div>
         </div>
 
         <div class="product-detail__panel">

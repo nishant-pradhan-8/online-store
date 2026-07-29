@@ -59,7 +59,10 @@ internal static class ProductMapper
             .Select((image, index) => new ProductImageViewModel
             {
                 ImageUrl = image.ImageURL,
-                ImageAlt = $"{product.ProductName} image {index + 1}"
+                ImageAlt = string.IsNullOrWhiteSpace(image.Color)
+                    ? $"{product.ProductName} image {index + 1}"
+                    : $"{product.ProductName} {image.Color} image {index + 1}",
+                Color = string.IsNullOrWhiteSpace(image.Color) ? null : image.Color.Trim()
             })
             .ToList();
 
@@ -71,7 +74,8 @@ internal static class ProductMapper
             new ProductImageViewModel
             {
                 ImageUrl = ResolveCoverImage(product),
-                ImageAlt = $"{product.ProductName} front view"
+                ImageAlt = $"{product.ProductName} front view",
+                Color = null
             }
         ];
     }

@@ -174,12 +174,31 @@ public class AdminService(
 
         if (productId is null)
         {
-            return new AdminProductFormViewModel { Categories = categories };
+            return new AdminProductFormViewModel
+            {
+                Categories = categories,
+                AvailableColors = ColorHelper.KnownColorNames
+            };
         }
 
         var product = await productRepository.GetByIdForAdminAsync(productId.Value, cancellationToken);
         if (product is null)
             return null;
+
+        var variantColors = product.ProductVariants
+            .Select(v => v.Color)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var availableColors = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var color in variantColors)
+            availableColors.Add(color);
+        foreach (var imageColor in product.ProductImages.Select(i => i.Color))
+        {
+            if (!string.IsNullOrWhiteSpace(imageColor))
+                availableColors.Add(imageColor.Trim());
+        }
 
         return new AdminProductFormViewModel
         {
@@ -198,10 +217,15 @@ public class AdminService(
                     ProductImageId = i.ProductImageID,
                     ImageUrl = i.ImageURL,
                     IsPrimary = i.IsPrimary,
-                    SortOrder = i.SortOrder
+                    SortOrder = i.SortOrder,
+                    Color = i.Color
                 })
                 .ToList(),
-            Categories = categories
+            Categories = categories,
+            // Must match variant color names — those drive the storefront swatches.
+            AvailableColors = availableColors.Count > 0
+                ? availableColors.ToList()
+                : ColorHelper.KnownColorNames
         };
     }
 
@@ -226,6 +250,7 @@ public class AdminService(
             savedPaths.Add(path);
         }
 
+        var newImageColor = NormalizeImageColor(model.NewImageColor);
         var product = new Product
         {
             ProductName = model.ProductName.Trim(),
@@ -239,7 +264,8 @@ public class AdminService(
             {
                 ImageURL = path,
                 SortOrder = index,
-                IsPrimary = index == 0
+                IsPrimary = index == 0,
+                Color = newImageColor
             }).ToList()
         };
 
@@ -278,10 +304,17 @@ public class AdminService(
             product.ProductImages.Remove(image);
         }
 
+        foreach (var image in product.ProductImages)
+        {
+            if (model.ImageColors.TryGetValue(image.ProductImageID, out var color))
+                image.Color = NormalizeImageColor(color);
+        }
+
         var nextSort = product.ProductImages.Count == 0
             ? 0
             : product.ProductImages.Max(i => i.SortOrder) + 1;
 
+        var newImageColor = NormalizeImageColor(model.NewImageColor);
         foreach (var file in newFiles)
         {
             var path = await ProductImageStorage.SaveAsync(file, environment, cancellationToken);
@@ -292,7 +325,8 @@ public class AdminService(
             {
                 ImageURL = path,
                 SortOrder = nextSort++,
-                IsPrimary = false
+                IsPrimary = false,
+                Color = newImageColor
             });
         }
 
@@ -323,6 +357,9 @@ public class AdminService(
             .Where(f => f is { Length: > 0 })
             .ToList()
         ?? [];
+
+    private static string? NormalizeImageColor(string? color) =>
+        string.IsNullOrWhiteSpace(color) ? null : color.Trim();
 
     public async Task<(bool Success, string? ErrorMessage)> DeleteProductAsync(
         int productId,

@@ -253,5 +253,6 @@ public class AdminController(IAdminService adminService) : Controller
         var form = await adminService.GetProductFormAsync(productId, cancellationToken);
         model.Categories = form?.Categories ?? [];
         model.ExistingImages = form?.ExistingImages ?? [];
+        model.AvailableColors = form?.AvailableColors ?? ColorHelper.KnownColorNames;
     }
 }

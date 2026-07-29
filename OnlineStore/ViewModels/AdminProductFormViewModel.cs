@@ -31,11 +31,20 @@ public class AdminProductFormViewModel
     [Display(Name = "Product Images")]
     public List<IFormFile>? NewImages { get; set; }
 
+    [Display(Name = "Color for new images")]
+    [StringLength(50)]
+    public string? NewImageColor { get; set; }
+
     public List<int> RemoveImageIds { get; set; } = [];
+
+    /// <summary>Per-existing-image color assignment keyed by ProductImageId.</summary>
+    public Dictionary<int, string?> ImageColors { get; set; } = new();
 
     public IReadOnlyList<AdminProductImageViewModel> ExistingImages { get; set; } = [];
 
     public IReadOnlyList<AdminSelectOptionViewModel> Categories { get; set; } = [];
+
+    public IReadOnlyList<string> AvailableColors { get; set; } = [];
 }
 
 public class AdminProductImageViewModel
@@ -44,4 +53,5 @@ public class AdminProductImageViewModel
     public string ImageUrl { get; set; } = string.Empty;
     public bool IsPrimary { get; set; }
     public int SortOrder { get; set; }
+    public string? Color { get; set; }
 }

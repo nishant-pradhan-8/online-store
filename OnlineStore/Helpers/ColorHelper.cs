@@ -22,4 +22,10 @@ public static class ColorHelper
 
     public static string ToHex(string colorName) =>
         HexByName.TryGetValue(colorName, out var hex) ? hex : "#808080";
+
+    public static IReadOnlyList<string> KnownColorNames { get; } =
+        HexByName.Keys
+            .Where(name => !string.Equals(name, "Gray", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 }
