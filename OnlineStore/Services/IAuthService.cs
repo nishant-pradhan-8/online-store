@@ -7,6 +7,8 @@ public interface IAuthService
 {
     Task<AuthResult> RegisterAsync(RegisterViewModel model);
     Task<AuthResult> LoginAsync(LoginViewModel model);
+    Task<ProfileViewModel?> GetProfileAsync(int userId, CancellationToken cancellationToken = default);
+    Task<AuthResult> UpdateProfileAsync(int userId, ProfileViewModel model, CancellationToken cancellationToken = default);
 }
 
 public sealed record AuthResult(bool Success, User? User, string? ErrorMessage)

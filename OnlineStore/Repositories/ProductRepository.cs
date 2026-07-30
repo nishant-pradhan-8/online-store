@@ -143,6 +143,9 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         context.Products
             .Include(p => p.Category)
             .Include(p => p.ProductVariants)
+                .ThenInclude(v => v.OrderItems)
+            .Include(p => p.ProductVariants)
+                .ThenInclude(v => v.CartItems)
             .Include(p => p.ProductImages)
             .FirstOrDefaultAsync(p => p.ProductID == productId, cancellationToken);
 
@@ -169,6 +172,9 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         await context.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
+        context.Products.AsNoTracking().CountAsync(p => p.IsActive, cancellationToken);
 
     public Task<int> CountLowStockVariantsAsync(int threshold, CancellationToken cancellationToken = default) =>
         context.ProductVariants

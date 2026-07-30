@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OnlineStore.ViewModels;
 
-public class ProfileViewModel
+public class ProfileViewModel : IValidatableObject
 {
     [Required(ErrorMessage = "Full name is required.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Full name must be between 2 and 100 characters.")]
@@ -29,14 +29,45 @@ public class ProfileViewModel
     public string? CurrentPassword { get; set; }
 
     [DataType(DataType.Password)]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "New password must be at least 6 characters.")]
+    [StringLength(100, ErrorMessage = "New password must be at most 100 characters.")]
     [Display(Name = "New Password")]
     public string? NewPassword { get; set; }
 
     [DataType(DataType.Password)]
-    [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match.")]
     [Display(Name = "Confirm New Password")]
     public string? ConfirmNewPassword { get; set; }
 
     public string MemberSince { get; set; } = string.Empty;
+
+    public bool IsChangingPassword =>
+        !string.IsNullOrWhiteSpace(CurrentPassword)
+        || !string.IsNullOrWhiteSpace(NewPassword)
+        || !string.IsNullOrWhiteSpace(ConfirmNewPassword);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!IsChangingPassword)
+            yield break;
+
+        if (string.IsNullOrWhiteSpace(CurrentPassword))
+        {
+            yield return new ValidationResult(
+                "Current password is required to set a new password.",
+                [nameof(CurrentPassword)]);
+        }
+
+        if (string.IsNullOrWhiteSpace(NewPassword) || NewPassword.Length < 6)
+        {
+            yield return new ValidationResult(
+                "New password must be at least 6 characters.",
+                [nameof(NewPassword)]);
+        }
+
+        if (!string.Equals(NewPassword, ConfirmNewPassword, StringComparison.Ordinal))
+        {
+            yield return new ValidationResult(
+                "Passwords do not match.",
+                [nameof(ConfirmNewPassword)]);
+        }
+    }
 }

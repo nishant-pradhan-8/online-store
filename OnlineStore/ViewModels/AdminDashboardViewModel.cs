@@ -7,6 +7,7 @@ public class AdminDashboardViewModel
     public int TotalOrders { get; set; }
     public int PendingOrders { get; set; }
     public int TotalUsers { get; set; }
+    public int TotalProducts { get; set; }
     public int LowStockAlerts { get; set; }
     public string Period { get; set; } = "7";
     public string SalesChartTitle { get; set; } = string.Empty;

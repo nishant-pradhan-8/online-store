@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 24" role="img" aria-label="Cash on Delivery">
+  <rect width="72" height="24" rx="2" fill="#1B5E20"/>
+  <rect x="10" y="6" width="22" height="12" rx="1.5" fill="#E8F5E9" stroke="#A5D6A7"/>
+  <circle cx="21" cy="12" r="3" fill="none" stroke="#2E7D32" stroke-width="1.2"/>
+  <text x="52" y="15.5" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">COD</text>
+</svg>

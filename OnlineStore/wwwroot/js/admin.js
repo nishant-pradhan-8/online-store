@@ -34,7 +34,57 @@
   }
 
   initImagePreviews();
+  initVariantEditor();
 })();
+
+function initVariantEditor() {
+  const body = document.getElementById('product-variant-body');
+  const addBtn = document.getElementById('product-variant-add');
+  if (!(body instanceof HTMLElement) || !(addBtn instanceof HTMLButtonElement)) return;
+
+  const sizes = (body.dataset.sizes || '').split(',').filter(Boolean);
+  const colors = (body.dataset.colors || '').split(',').filter(Boolean);
+  let nextIndex = Number(body.dataset.nextIndex || body.querySelectorAll('tr').length);
+  if (!Number.isFinite(nextIndex) || nextIndex < 0) nextIndex = 0;
+
+  const buildOptions = (values, selected) =>
+    values
+      .map((value) => {
+        const isSelected = value === selected ? ' selected' : '';
+        return `<option value="${value}"${isSelected}>${value}</option>`;
+      })
+      .join('');
+
+  addBtn.addEventListener('click', () => {
+    const index = nextIndex++;
+    const row = document.createElement('tr');
+    row.className = 'admin-variant-row';
+    row.innerHTML = `
+      <td>
+        <input type="hidden" name="Variants[${index}].VariantId" value="0" />
+        <select name="Variants[${index}].Size" class="form-select form-select-sm">
+          ${buildOptions(sizes, sizes[0] || '')}
+        </select>
+      </td>
+      <td>
+        <select name="Variants[${index}].Color" class="form-select form-select-sm">
+          ${buildOptions(colors, colors[0] || '')}
+        </select>
+      </td>
+      <td>
+        <input name="Variants[${index}].StockQuantity" class="form-control form-control-sm" type="number" min="0" value="25" />
+      </td>
+      <td>
+        <input name="Variants[${index}].SKU" class="form-control form-control-sm" placeholder="Auto" />
+      </td>
+      <td class="admin-variant-table__remove">
+        <input type="checkbox" name="Variants[${index}].Remove" value="true" />
+      </td>
+    `;
+    body.append(row);
+    body.dataset.nextIndex = String(nextIndex);
+  });
+}
 
 function initImagePreviews() {
   const input = document.getElementById('product-new-images');

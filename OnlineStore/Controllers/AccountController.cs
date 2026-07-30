@@ -81,37 +81,49 @@ public class AccountController(IAuthService authService) : Controller
 
     [HttpGet]
     [SessionAuthorize]
-    public IActionResult Profile()
+    public async Task<IActionResult> Profile(CancellationToken cancellationToken)
     {
-        return View(GetProfileData());
+        var userId = SessionHelper.GetUserId(HttpContext)!.Value;
+        var profile = await authService.GetProfileAsync(userId, cancellationToken);
+        if (profile is null)
+        {
+            SessionHelper.Clear(HttpContext);
+            TempData["ErrorMessage"] = "Your account was not found. Please sign in again.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        return View(profile);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [SessionAuthorize]
-    public IActionResult Profile(ProfileViewModel model)
+    public async Task<IActionResult> Profile(ProfileViewModel model, CancellationToken cancellationToken)
     {
+        var userId = SessionHelper.GetUserId(HttpContext)!.Value;
+
         if (!ModelState.IsValid)
         {
-            var existing = GetProfileData();
-            model.Email = existing.Email;
-            model.MemberSince = existing.MemberSince;
+            var existing = await authService.GetProfileAsync(userId, cancellationToken);
+            if (existing is not null)
+                model.MemberSince = existing.MemberSince;
             return View(model);
         }
 
+        var result = await authService.UpdateProfileAsync(userId, model, cancellationToken);
+        if (!result.Success || result.User is null)
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Unable to update profile.");
+            var existing = await authService.GetProfileAsync(userId, cancellationToken);
+            if (existing is not null)
+                model.MemberSince = existing.MemberSince;
+            return View(model);
+        }
+
+        SignInUser(result.User);
         TempData["SuccessMessage"] = "Your profile has been updated.";
         return RedirectToAction(nameof(Profile));
     }
-
-    private ProfileViewModel GetProfileData() =>
-        new()
-        {
-            FullName = SessionHelper.GetFullName(HttpContext) ?? string.Empty,
-            Email = SessionHelper.GetEmail(HttpContext) ?? string.Empty,
-            Phone = "+1 555 010 0234",
-            Address = "123 Fashion Avenue, New York, NY 10001",
-            MemberSince = "March 2024"
-        };
 
     private void SignInUser(User user) =>
         SessionHelper.SetUser(HttpContext, user);

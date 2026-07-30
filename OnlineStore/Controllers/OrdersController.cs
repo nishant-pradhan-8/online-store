@@ -31,33 +31,39 @@ public class OrdersController(IOrderService orderService) : Controller
         var userId = SessionHelper.GetUserId(HttpContext)!.Value;
 
         if (!ModelState.IsValid)
-        {
-            var checkout = await orderService.GetCheckoutAsync(userId, cancellationToken);
-            if (checkout is null)
-            {
-                TempData["ErrorMessage"] = "Your cart is empty.";
-                return RedirectToAction("Index", "Cart");
-            }
-
-            model.Items = checkout.Items;
-            model.Subtotal = checkout.Subtotal;
-            model.Shipping = checkout.Shipping;
-            model.Total = checkout.Total;
-            model.SubtotalDisplay = checkout.SubtotalDisplay;
-            model.ShippingDisplay = checkout.ShippingDisplay;
-            model.TotalDisplay = checkout.TotalDisplay;
-            return View(model);
-        }
+            return await RedisplayCheckoutAsync(userId, model, cancellationToken);
 
         var result = await orderService.PlaceOrderAsync(userId, model, cancellationToken);
         if (!result.Success || result.OrderId is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to place order.";
-            return RedirectToAction(nameof(Checkout));
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Unable to place order.");
+            return await RedisplayCheckoutAsync(userId, model, cancellationToken);
         }
 
         TempData["SuccessMessage"] = "Your order has been placed successfully.";
         return RedirectToAction(nameof(Confirmation), new { id = result.OrderId });
+    }
+
+    private async Task<IActionResult> RedisplayCheckoutAsync(
+        int userId,
+        CheckoutViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var checkout = await orderService.GetCheckoutAsync(userId, cancellationToken);
+        if (checkout is null)
+        {
+            TempData["ErrorMessage"] = "Your cart is empty.";
+            return RedirectToAction("Index", "Cart");
+        }
+
+        model.Items = checkout.Items;
+        model.Subtotal = checkout.Subtotal;
+        model.Shipping = checkout.Shipping;
+        model.Total = checkout.Total;
+        model.SubtotalDisplay = checkout.SubtotalDisplay;
+        model.ShippingDisplay = checkout.ShippingDisplay;
+        model.TotalDisplay = checkout.TotalDisplay;
+        return View(model);
     }
 
     [HttpGet]

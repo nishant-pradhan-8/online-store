@@ -121,6 +121,87 @@
                 <span asp-validation-for="NewImages" class="text-danger small"></span>
             </div>
 
+            <div class="mb-3">
+                <label class="form-label">Variants (Size / Color / Stock)</label>
+                <p class="admin-form__hint">
+                    At least one variant is required so customers can add the product to cart.
+                    Leave SKU blank to auto-generate. Variants on past orders cannot be deleted — set stock to 0 instead.
+                </p>
+
+                <div class="admin-variant-table-wrap">
+                    <table class="admin-variant-table" id="product-variant-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Size</th>
+                                <th scope="col">Color</th>
+                                <th scope="col">Stock</th>
+                                <th scope="col">SKU</th>
+                                <th scope="col">Remove</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-variant-body"
+                               data-next-index="@Model.Variants.Count"
+                               data-sizes="@string.Join(",", Model.AvailableSizes)"
+                               data-colors="@string.Join(",", Model.AvailableColors)">
+                            @for (var i = 0; i < Model.Variants.Count; i++)
+                            {
+                                <tr class="admin-variant-row">
+                                    <td>
+                                        <input type="hidden" name="Variants[@i].VariantId" value="@Model.Variants[i].VariantId" />
+                                        <select name="Variants[@i].Size" class="form-select form-select-sm">
+                                            @foreach (var size in Model.AvailableSizes)
+                                            {
+                                                if (string.Equals(Model.Variants[i].Size, size, StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <option value="@size" selected>@size</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@size">@size</option>
+                                                }
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select name="Variants[@i].Color" class="form-select form-select-sm">
+                                            @foreach (var color in Model.AvailableColors)
+                                            {
+                                                if (string.Equals(Model.Variants[i].Color, color, StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <option value="@color" selected>@color</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@color">@color</option>
+                                                }
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input name="Variants[@i].StockQuantity"
+                                               class="form-control form-control-sm"
+                                               type="number"
+                                               min="0"
+                                               value="@Model.Variants[i].StockQuantity" />
+                                    </td>
+                                    <td>
+                                        <input name="Variants[@i].SKU"
+                                               class="form-control form-control-sm"
+                                               value="@Model.Variants[i].SKU"
+                                               placeholder="Auto" />
+                                    </td>
+                                    <td class="admin-variant-table__remove">
+                                        <input type="checkbox" name="Variants[@i].Remove" value="true" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="admin-btn admin-btn--outline" id="product-variant-add">+ Add variant</button>
+            </div>
+
             <div class="mb-3 form-check">
                 <input asp-for="IsActive" class="form-check-input" />
                 <label asp-for="IsActive" class="form-check-label"></label>

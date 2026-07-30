@@ -17,6 +17,7 @@ public class AdminService(
     private const int RecentOrderCount = 5;
     private const int TopProductCount = 5;
 
+    private static readonly string[] DefaultSizes = ["XS", "S", "M", "L", "XL", "2X"];
     private static readonly string[] Statuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
 
     public IReadOnlyList<string> OrderStatuses => Statuses;
@@ -30,6 +31,7 @@ public class AdminService(
         var totalOrders = await orderRepository.GetTotalOrderCountAsync(cancellationToken);
         var pendingOrders = await orderRepository.GetPendingOrderCountAsync(cancellationToken);
         var totalUsers = await userRepository.CountAsync(cancellationToken);
+        var totalProducts = await productRepository.CountAsync(cancellationToken);
         var lowStockAlerts = await productRepository.CountLowStockVariantsAsync(LowStockThreshold, cancellationToken);
         var statusCounts = await orderRepository.GetOrderCountsByStatusAsync(Statuses, cancellationToken);
         var topProducts = await orderRepository.GetTopProductsByQuantityAsync(TopProductCount, cancellationToken);
@@ -75,6 +77,7 @@ public class AdminService(
             TotalOrders = totalOrders,
             PendingOrders = pendingOrders,
             TotalUsers = totalUsers,
+            TotalProducts = totalProducts,
             LowStockAlerts = lowStockAlerts,
             Period = normalizedPeriod,
             SalesChartTitle = GetSalesChartTitle(normalizedPeriod),
@@ -171,13 +174,24 @@ public class AdminService(
     public async Task<AdminProductFormViewModel?> GetProductFormAsync(int? productId, CancellationToken cancellationToken = default)
     {
         var categories = await categoryRepository.GetSubcategoryOptionsAsync(cancellationToken);
+        var sizes = DefaultSizes;
 
         if (productId is null)
         {
             return new AdminProductFormViewModel
             {
                 Categories = categories,
-                AvailableColors = ColorHelper.KnownColorNames
+                AvailableColors = ColorHelper.KnownColorNames,
+                AvailableSizes = sizes,
+                Variants =
+                [
+                    new AdminProductVariantRowViewModel
+                    {
+                        Size = "M",
+                        Color = "Black",
+                        StockQuantity = 25
+                    }
+                ]
             };
         }
 
@@ -185,15 +199,13 @@ public class AdminService(
         if (product is null)
             return null;
 
-        var variantColors = product.ProductVariants
-            .Select(v => v.Color)
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var availableColors = new SortedSet<string>(ColorHelper.KnownColorNames, StringComparer.OrdinalIgnoreCase);
+        foreach (var color in product.ProductVariants.Select(v => v.Color))
+        {
+            if (!string.IsNullOrWhiteSpace(color))
+                availableColors.Add(color.Trim());
+        }
 
-        var availableColors = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var color in variantColors)
-            availableColors.Add(color);
         foreach (var imageColor in product.ProductImages.Select(i => i.Color))
         {
             if (!string.IsNullOrWhiteSpace(imageColor))
@@ -221,11 +233,21 @@ public class AdminService(
                     Color = i.Color
                 })
                 .ToList(),
+            Variants = product.ProductVariants
+                .OrderBy(v => v.Color)
+                .ThenBy(v => v.Size)
+                .Select(v => new AdminProductVariantRowViewModel
+                {
+                    VariantId = v.VariantID,
+                    Size = v.Size,
+                    Color = v.Color,
+                    StockQuantity = v.StockQuantity,
+                    SKU = v.SKU
+                })
+                .ToList(),
             Categories = categories,
-            // Must match variant color names — those drive the storefront swatches.
-            AvailableColors = availableColors.Count > 0
-                ? availableColors.ToList()
-                : ColorHelper.KnownColorNames
+            AvailableColors = availableColors.ToList(),
+            AvailableSizes = sizes
         };
     }
 
@@ -240,6 +262,14 @@ public class AdminService(
         if (newFiles.Count > ProductImageStorage.MaxImagesPerProduct)
             return (false, $"You can upload up to {ProductImageStorage.MaxImagesPerProduct} images.");
 
+        var variants = GetActiveVariantRows(model.Variants);
+        if (variants.Count == 0)
+            return (false, "Add at least one size/color variant with stock.");
+
+        var variantError = ValidateVariantRows(variants);
+        if (variantError is not null)
+            return (false, variantError);
+
         var savedPaths = new List<string>();
         foreach (var file in newFiles)
         {
@@ -251,9 +281,10 @@ public class AdminService(
         }
 
         var newImageColor = NormalizeImageColor(model.NewImageColor);
+        var productName = model.ProductName.Trim();
         var product = new Product
         {
-            ProductName = model.ProductName.Trim(),
+            ProductName = productName,
             CategoryID = model.CategoryId,
             Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
             Price = model.Price,
@@ -266,6 +297,13 @@ public class AdminService(
                 SortOrder = index,
                 IsPrimary = index == 0,
                 Color = newImageColor
+            }).ToList(),
+            ProductVariants = variants.Select((row, index) => new ProductVariant
+            {
+                Size = row.Size.Trim(),
+                Color = row.Color.Trim(),
+                StockQuantity = row.StockQuantity,
+                SKU = ResolveSku(row.SKU, productName, row.Color, row.Size, index + 1)
             }).ToList()
         };
 
@@ -341,6 +379,13 @@ public class AdminService(
             ordered[i].IsPrimary = i == 0;
         }
 
+        var syncError = SyncVariants(product, model.Variants);
+        if (syncError is not null)
+            return (false, syncError);
+
+        if (product.ProductVariants.Count == 0)
+            return (false, "A product must keep at least one size/color variant.");
+
         product.ProductName = model.ProductName.Trim();
         product.CategoryID = model.CategoryId;
         product.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
@@ -350,6 +395,125 @@ public class AdminService(
 
         await productRepository.UpdateAsync(product, cancellationToken);
         return (true, null);
+    }
+
+    private static List<AdminProductVariantRowViewModel> GetActiveVariantRows(
+        List<AdminProductVariantRowViewModel>? rows) =>
+        rows?
+            .Where(r => !r.Remove)
+            .Where(r => !string.IsNullOrWhiteSpace(r.Size) || !string.IsNullOrWhiteSpace(r.Color) || r.VariantId > 0)
+            .ToList()
+        ?? [];
+
+    private static string? ValidateVariantRows(IReadOnlyList<AdminProductVariantRowViewModel> rows)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Size) || string.IsNullOrWhiteSpace(row.Color))
+                return "Each variant needs a size and color.";
+
+            if (row.StockQuantity < 0)
+                return "Variant stock cannot be negative.";
+
+            var key = $"{row.Size.Trim()}|{row.Color.Trim()}";
+            if (!seen.Add(key))
+                return $"Duplicate variant: {row.Color.Trim()} / {row.Size.Trim()}.";
+        }
+
+        return null;
+    }
+
+    private static string? SyncVariants(Product product, List<AdminProductVariantRowViewModel>? rows)
+    {
+        var submitted = rows ?? [];
+        var remaining = new List<AdminProductVariantRowViewModel>();
+
+        foreach (var row in submitted)
+        {
+            if (row.Remove)
+            {
+                if (row.VariantId <= 0)
+                    continue;
+
+                var existing = product.ProductVariants.FirstOrDefault(v => v.VariantID == row.VariantId);
+                if (existing is null)
+                    continue;
+
+                if (existing.OrderItems.Count > 0)
+                    return $"Cannot remove variant {existing.SKU} because it appears on past orders. Set stock to 0 instead.";
+
+                foreach (var cartItem in existing.CartItems.ToList())
+                    existing.CartItems.Remove(cartItem);
+
+                product.ProductVariants.Remove(existing);
+                continue;
+            }
+
+            remaining.Add(row);
+        }
+
+        var validationError = ValidateVariantRows(remaining);
+        if (validationError is not null)
+            return validationError;
+
+        var productName = product.ProductName;
+        var nextSkuIndex = product.ProductVariants.Count + 1;
+
+        foreach (var row in remaining)
+        {
+            var size = row.Size.Trim();
+            var color = row.Color.Trim();
+
+            if (row.VariantId > 0)
+            {
+                var existing = product.ProductVariants.FirstOrDefault(v => v.VariantID == row.VariantId);
+                if (existing is null)
+                    continue;
+
+                existing.Size = size;
+                existing.Color = color;
+                existing.StockQuantity = row.StockQuantity;
+                existing.SKU = string.IsNullOrWhiteSpace(row.SKU)
+                    ? existing.SKU
+                    : row.SKU.Trim();
+                continue;
+            }
+
+            product.ProductVariants.Add(new ProductVariant
+            {
+                Size = size,
+                Color = color,
+                StockQuantity = row.StockQuantity,
+                SKU = ResolveSku(row.SKU, productName, color, size, nextSkuIndex++)
+            });
+        }
+
+        var duplicateCheck = product.ProductVariants
+            .GroupBy(v => $"{v.Size}|{v.Color}", StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Count() > 1);
+
+        if (duplicateCheck is not null)
+            return "Duplicate size/color variants are not allowed.";
+
+        return null;
+    }
+
+    private static string ResolveSku(string? sku, string productName, string color, string size, int index)
+    {
+        if (!string.IsNullOrWhiteSpace(sku))
+            return sku.Trim();
+
+        var prefix = string.Concat(productName.Where(char.IsLetterOrDigit).Take(8)).ToUpperInvariant();
+        if (string.IsNullOrEmpty(prefix))
+            prefix = "ITEM";
+
+        var colorPart = color.Length >= 3
+            ? color[..3].ToUpperInvariant()
+            : color.ToUpperInvariant();
+
+        return $"{prefix}-{colorPart}-{size.ToUpperInvariant()}-{index}";
     }
 
     private static List<IFormFile> GetValidNewImages(List<IFormFile>? files) =>

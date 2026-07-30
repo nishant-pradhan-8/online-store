@@ -1,13 +1,14 @@
 @model CheckoutViewModel
 @{
     ViewData["Title"] = "Checkout";
+    var isCardPayment = Model.RequiresCardDetails;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
 }
 
-<div class="orders-page">
+<div class="orders-page checkout-page">
     <div class="orders-page__inner">
         <nav class="orders-breadcrumb" aria-label="Breadcrumb">
             <a asp-controller="Home" asp-action="Index">Home</a>
@@ -18,29 +19,130 @@
         </nav>
 
         <h1 class="orders-page__title">Checkout</h1>
+        <p class="checkout-page__lead">Review your details and place your order. Payment is simulated — no real charge.</p>
 
         <div class="checkout-layout">
-            <form asp-action="Checkout" method="post" class="checkout-form">
+            <form asp-action="Checkout" method="post" class="checkout-form" id="checkout-form" novalidate>
                 @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <div asp-validation-summary="ModelOnly" class="checkout-validation-summary validation-summary-errors"></div>
 
-                <section class="checkout-section">
-                    <h2 class="checkout-section__title">Shipping Address</h2>
-                    <div class="checkout-field">
-                        <label asp-for="ShippingAddress"></label>
-                        <textarea asp-for="ShippingAddress" rows="4" class="checkout-input" placeholder="Street, city, postal code, country"></textarea>
-                        <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                <section class="checkout-section" aria-labelledby="checkout-shipping-heading">
+                    <h2 class="checkout-section__title" id="checkout-shipping-heading">Shipping Address</h2>
+                    <div class="checkout-grid checkout-grid--2">
+                        <div class="checkout-field checkout-field--full">
+                            <label asp-for="AddressLine1"></label>
+                            <input asp-for="AddressLine1" class="checkout-input" autocomplete="address-line1" />
+                            <span asp-validation-for="AddressLine1" class="field-validation-error"></span>
+                        </div>
+                        <div class="checkout-field checkout-field--full">
+                            <label asp-for="AddressLine2"></label>
+                            <input asp-for="AddressLine2" class="checkout-input" autocomplete="address-line2" placeholder="Apartment, suite, etc. (optional)" />
+                            <span asp-validation-for="AddressLine2" class="field-validation-error"></span>
+                        </div>
+                        <div class="checkout-field">
+                            <label asp-for="City"></label>
+                            <input asp-for="City" class="checkout-input" autocomplete="address-level2" />
+                            <span asp-validation-for="City" class="field-validation-error"></span>
+                        </div>
+                        <div class="checkout-field">
+                            <label asp-for="StateProvince"></label>
+                            <input asp-for="StateProvince" class="checkout-input" autocomplete="address-level1" />
+                            <span asp-validation-for="StateProvince" class="field-validation-error"></span>
+                        </div>
+                        <div class="checkout-field">
+                            <label asp-for="PostalCode"></label>
+                            <input asp-for="PostalCode" class="checkout-input" autocomplete="postal-code" />
+                            <span asp-validation-for="PostalCode" class="field-validation-error"></span>
+                        </div>
+                        <div class="checkout-field">
+                            <label asp-for="Country"></label>
+                            <input asp-for="Country" class="checkout-input" autocomplete="country-name" />
+                            <span asp-validation-for="Country" class="field-validation-error"></span>
+                        </div>
                     </div>
                 </section>
 
-                <section class="checkout-section">
-                    <h2 class="checkout-section__title">Payment Method</h2>
-                    <div class="checkout-field">
-                        <label asp-for="PaymentMethod"></label>
-                        <select asp-for="PaymentMethod" class="checkout-input"
-                                asp-items="@(new SelectList(Model.PaymentMethods))">
-                        </select>
-                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                <section class="checkout-section" aria-labelledby="checkout-payment-heading">
+                    <h2 class="checkout-section__title" id="checkout-payment-heading">Payment</h2>
+                    <p class="checkout-demo-note" role="note">Demo payment — no real charge will be made.</p>
+
+                    <div class="checkout-payment-logos" role="radiogroup" aria-labelledby="checkout-payment-heading">
+                        @foreach (var option in Model.PaymentOptions)
+                        {
+                            var isSelected = string.Equals(Model.PaymentMethod, option.Value, StringComparison.OrdinalIgnoreCase);
+                            <label class="checkout-payment-logo@(isSelected ? " is-selected" : "")">
+                                <input type="radio"
+                                       asp-for="PaymentMethod"
+                                       value="@option.Value"
+                                       class="checkout-payment-logo__input"
+                                       data-payment-method="@option.Value" />
+                                <span class="checkout-payment-logo__card">
+                                    <img src="@option.LogoUrl"
+                                         alt="@option.LogoAlt"
+                                         width="72"
+                                         height="24"
+                                         loading="lazy" />
+                                    <span class="checkout-payment-logo__label">@option.Label</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="PaymentMethod" class="field-validation-error"></span>
+
+                    <div id="checkout-card-fields"
+                         class="checkout-card-fields"
+                         @(isCardPayment ? null : "hidden")>
+                        <div class="checkout-grid checkout-grid--2">
+                            <div class="checkout-field checkout-field--full">
+                                <label asp-for="CardName"></label>
+                                <input asp-for="CardName" class="checkout-input" autocomplete="cc-name" />
+                                <span asp-validation-for="CardName" class="field-validation-error"></span>
+                            </div>
+                            <div class="checkout-field checkout-field--full">
+                                <label asp-for="CardNumber"></label>
+                                <input asp-for="CardNumber"
+                                       class="checkout-input"
+                                       inputmode="numeric"
+                                       autocomplete="cc-number"
+                                       placeholder="ACCT-000035"
+                                       data-card-number />
+                                <span asp-validation-for="CardNumber" class="field-validation-error"></span>
+                            </div>
+                            <div class="checkout-field">
+                                <label asp-for="CardExpiry"></label>
+                                <input asp-for="CardExpiry"
+                                       class="checkout-input"
+                                       inputmode="numeric"
+                                       autocomplete="cc-exp"
+                                       placeholder="MM/YY"
+                                       data-card-expiry
+                                       maxlength="5" />
+                                <span asp-validation-for="CardExpiry" class="field-validation-error"></span>
+                            </div>
+                            <div class="checkout-field">
+                                <label asp-for="CardCvc"></label>
+                                <input asp-for="CardCvc"
+                                       class="checkout-input"
+                                       inputmode="numeric"
+                                       autocomplete="cc-csc"
+                                       placeholder="123"
+                                       data-card-cvc
+                                       maxlength="4" />
+                                <span asp-validation-for="CardCvc" class="field-validation-error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="checkout-paypal-note"
+                         class="checkout-alt-payment"
+                         @(!string.Equals(Model.PaymentMethod, "PayPal", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
+                        <p>You will complete a simulated PayPal confirmation after placing the order. No PayPal account is contacted.</p>
+                    </div>
+
+                    <div id="checkout-cod-note"
+                         class="checkout-alt-payment"
+                         @(!string.Equals(Model.PaymentMethod, "Cash on Delivery", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
+                        <p>Pay with cash when your order arrives. Have the exact amount ready if possible.</p>
                     </div>
                 </section>
 
@@ -78,11 +180,15 @@
                         <dd>@Model.TotalDisplay</dd>
                     </div>
                 </dl>
+
+                <p class="checkout-summary__trust">Secure checkout · Demo payment</p>
             </aside>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script src="~/js/checkout.js" type="module" asp-append-version="true"></script>
 }

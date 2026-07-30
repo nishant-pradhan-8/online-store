@@ -26,7 +26,7 @@ public class OrderService(
 
         return new CheckoutViewModel
         {
-            ShippingAddress = user?.Address ?? string.Empty,
+            AddressLine1 = user?.Address ?? string.Empty,
             Items = mapped,
             Subtotal = subtotal,
             Shipping = shipping,
@@ -60,6 +60,10 @@ public class OrderService(
                 return (false, null, $"Insufficient stock for {cartItem.ProductVariant.Product.ProductName}.");
         }
 
+        var shippingAddress = model.ComposeShippingAddress();
+        if (shippingAddress.Length < 10)
+            return (false, null, "Please enter a complete shipping address.");
+
         var subtotal = cartItems.Sum(c => c.ProductVariant.Product.Price * c.Quantity);
         var total = subtotal + CartService.ShippingCost;
 
@@ -68,7 +72,7 @@ public class OrderService(
             UserID = userId,
             TotalAmount = total,
             Status = OrderStatusHelper.Pending,
-            ShippingAddress = model.ShippingAddress.Trim(),
+            ShippingAddress = shippingAddress,
             PaymentMethod = model.PaymentMethod.Trim(),
             OrderDate = DateTime.UtcNow,
             OrderItems = cartItems.Select(c => new OrderItem

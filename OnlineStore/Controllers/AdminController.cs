@@ -254,5 +254,8 @@ public class AdminController(IAdminService adminService) : Controller
         model.Categories = form?.Categories ?? [];
         model.ExistingImages = form?.ExistingImages ?? [];
         model.AvailableColors = form?.AvailableColors ?? ColorHelper.KnownColorNames;
+        model.AvailableSizes = form?.AvailableSizes ?? ["XS", "S", "M", "L", "XL", "2X"];
+        if (model.Variants.Count == 0 && form?.Variants is { Count: > 0 })
+            model.Variants = form.Variants.ToList();
     }
 }

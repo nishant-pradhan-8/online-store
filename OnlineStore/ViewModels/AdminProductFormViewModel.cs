@@ -40,11 +40,15 @@ public class AdminProductFormViewModel
     /// <summary>Per-existing-image color assignment keyed by ProductImageId.</summary>
     public Dictionary<int, string?> ImageColors { get; set; } = new();
 
+    public List<AdminProductVariantRowViewModel> Variants { get; set; } = [];
+
     public IReadOnlyList<AdminProductImageViewModel> ExistingImages { get; set; } = [];
 
     public IReadOnlyList<AdminSelectOptionViewModel> Categories { get; set; } = [];
 
     public IReadOnlyList<string> AvailableColors { get; set; } = [];
+
+    public IReadOnlyList<string> AvailableSizes { get; set; } = [];
 }
 
 public class AdminProductImageViewModel
@@ -54,4 +58,30 @@ public class AdminProductImageViewModel
     public bool IsPrimary { get; set; }
     public int SortOrder { get; set; }
     public string? Color { get; set; }
+}
+
+public class AdminProductVariantRowViewModel
+{
+    public int VariantId { get; set; }
+
+    [Required(ErrorMessage = "Size is required.")]
+    [StringLength(20)]
+    [Display(Name = "Size")]
+    public string Size { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Color is required.")]
+    [StringLength(50)]
+    [Display(Name = "Color")]
+    public string Color { get; set; } = string.Empty;
+
+    [Required]
+    [Range(0, int.MaxValue, ErrorMessage = "Stock must be 0 or greater.")]
+    [Display(Name = "Stock")]
+    public int StockQuantity { get; set; } = 25;
+
+    [StringLength(50)]
+    [Display(Name = "SKU")]
+    public string? SKU { get; set; }
+
+    public bool Remove { get; set; }
 }

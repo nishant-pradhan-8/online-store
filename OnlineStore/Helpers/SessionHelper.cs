@@ -11,6 +11,9 @@ public static class SessionHelper
 
     public static void SetUser(HttpContext httpContext, User user)
     {
+        // Clear prior session data before writing auth keys (mitigates session fixation).
+        httpContext.Session.Clear();
+
         var session = httpContext.Session;
         session.SetInt32(UserIdKey, user.UserID);
         session.SetString(EmailKey, user.Email);
