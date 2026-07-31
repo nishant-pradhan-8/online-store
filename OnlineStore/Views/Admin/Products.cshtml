@@ -11,54 +11,99 @@
     <a asp-action="ProductCreate" class="admin-btn admin-btn--primary">+ Add Product</a>
 </div>
 
-<div class="admin-card">
-    <div class="admin-card__header">
-        <h2 class="admin-card__title">All Products (@Model.Products.Count)</h2>
-    </div>
-    <div class="admin-card__body">
-        <div class="admin-table-wrap">
-            <table class="admin-table table mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col"></th>
-                        <th scope="col">Product</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Price</th>
-                        <th scope="col">Variants</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var product in Model.Products)
-                    {
-                        <tr>
-                            <td>
-                                <img src="@product.ImageUrl" alt="@product.ProductName" class="admin-table__thumb" width="48" height="60" />
-                            </td>
-                            <td><strong>@product.ProductName</strong></td>
-                            <td>@product.CategoryName</td>
-                            <td>@product.PriceDisplay</td>
-                            <td>@product.VariantCount</td>
-                            <td>
-                                <span class="admin-badge @(product.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
-                                    @(product.IsActive ? "Active" : "Inactive")
-                                </span>
-                            </td>
-                            <td>
-                                <div class="admin-table__actions">
-                                    <a asp-action="ProductEdit" asp-route-id="@product.ProductId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
-                                    <form asp-action="ProductDelete" asp-route-id="@product.ProductId" method="post" class="d-inline"
-                                          onsubmit="return confirm('Delete @product.ProductName?');">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="admin-card admin-card--table">
+    <form method="get" asp-action="Products" class="admin-toolbar" role="search" data-auto-submit>
+        <div class="admin-toolbar__search">
+            <label class="visually-hidden" for="product-search">Search products</label>
+            <input id="product-search"
+                   type="search"
+                   name="q"
+                   value="@Model.Search"
+                   class="form-control form-control-sm"
+                   placeholder="Search by product name" />
         </div>
+        <div class="admin-toolbar__filters">
+            <label class="visually-hidden" for="product-status">Status</label>
+            <select id="product-status" name="status" class="form-select form-select-sm">
+                @if (string.IsNullOrEmpty(Model.Status))
+                {
+                    <option value="" selected>All statuses</option>
+                }
+                else
+                {
+                    <option value="">All statuses</option>
+                }
+                @if (Model.Status == "active")
+                {
+                    <option value="active" selected>Active</option>
+                }
+                else
+                {
+                    <option value="active">Active</option>
+                }
+                @if (Model.Status == "inactive")
+                {
+                    <option value="inactive" selected>Inactive</option>
+                }
+                else
+                {
+                    <option value="inactive">Inactive</option>
+                }
+            </select>
+        </div>
+    </form>
+
+    <div class="admin-card__body">
+        @if (Model.Products.Count > 0)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col"></th>
+                            <th scope="col">Product</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Variants</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products)
+                        {
+                            <tr>
+                                <td>
+                                    <img src="@product.ImageUrl" alt="@product.ProductName" class="admin-table__thumb" width="48" height="60" />
+                                </td>
+                                <td><strong>@product.ProductName</strong></td>
+                                <td>@product.CategoryName</td>
+                                <td>@product.PriceDisplay</td>
+                                <td>@product.VariantCount</td>
+                                <td>
+                                    <span class="admin-badge @(product.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                        @(product.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <a asp-action="ProductEdit" asp-route-id="@product.ProductId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                        <form asp-action="ProductDelete" asp-route-id="@product.ProductId" method="post" class="d-inline"
+                                              onsubmit="return confirm('Delete @product.ProductName?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="admin-empty">@(Model.HasFilters ? "No products match your search." : "No products yet.")</p>
+        }
     </div>
 </div>

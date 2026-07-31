@@ -127,16 +127,39 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
             .Take(count)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(string status, CancellationToken cancellationToken = default) =>
-        await context.Orders
+    public async Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(
+        string? status,
+        string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Orders
             .AsNoTracking()
             .Include(o => o.User)
             .Include(o => o.Payment)
             .Include(o => o.OrderItems)
-            .Where(o => o.Status == status)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status)
+            && !string.Equals(status, "All", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(o => o.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            var digits = term.TrimStart('#');
+            query = query.Where(o =>
+                o.User.FullName.Contains(term) ||
+                o.User.Email.Contains(term) ||
+                o.OrderID.ToString().Contains(digits));
+        }
+
+        return await query
             .OrderByDescending(o => o.OrderDate)
             .ThenByDescending(o => o.OrderID)
             .ToListAsync(cancellationToken);
+    }
 
     public Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default) =>
         context.Orders

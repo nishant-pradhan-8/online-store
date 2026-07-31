@@ -20,30 +20,42 @@ public static class SmtpMailHelper
             return false;
         }
 
+        var username = configuration["Smtp:Username"];
+        var password = configuration["Smtp:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogWarning(
+                "SMTP password is missing. Set the Smtp__Password environment variable (Mailtrap API token). Skipping email to {To}.",
+                to);
+            return false;
+        }
+
         try
         {
             var port = int.TryParse(configuration["Smtp:Port"], out var parsedPort) ? parsedPort : 587;
-            var from = configuration["Smtp:From"] ?? "noreply@xivqr.com";
-            var username = configuration["Smtp:Username"];
-            var password = configuration["Smtp:Password"];
+            var fromAddress = configuration["Smtp:From"] ?? "hello@demomailtrap.co";
+            var fromName = configuration["Smtp:FromName"] ?? "XIV QR";
 
-            using var message = new MailMessage(from, to)
+            using var message = new MailMessage
             {
+                From = new MailAddress(fromAddress, fromName),
                 Subject = subject,
                 Body = body,
                 IsBodyHtml = false
             };
+            message.To.Add(to);
 
             using var client = new SmtpClient(host, port)
             {
                 EnableSsl = true,
-                DeliveryMethod = SmtpDeliveryMethod.Network
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                Credentials = new NetworkCredential(
+                    string.IsNullOrWhiteSpace(username) ? "api" : username,
+                    password)
             };
 
-            if (!string.IsNullOrWhiteSpace(username))
-                client.Credentials = new NetworkCredential(username, password);
-
             await client.SendMailAsync(message, cancellationToken);
+            logger.LogInformation("Email sent to {To} ({Subject}).", to, subject);
             return true;
         }
         catch (Exception ex)

@@ -2,7 +2,15 @@ namespace OnlineStore.ViewModels;
 
 public class AdminUserListViewModel
 {
+    public string Search { get; init; } = string.Empty;
+    public string Role { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
     public IReadOnlyList<AdminUserRowViewModel> Users { get; init; } = [];
+
+    public bool HasFilters =>
+        !string.IsNullOrWhiteSpace(Search) ||
+        !string.IsNullOrWhiteSpace(Role) ||
+        !string.IsNullOrWhiteSpace(Status);
 }
 
 public class AdminUserRowViewModel

@@ -12,8 +12,12 @@ public class AdminProductFormViewModel
     [Display(Name = "Product Name")]
     public string ProductName { get; set; } = string.Empty;
 
-    [Required]
-    [Display(Name = "Category")]
+    [Range(1, int.MaxValue, ErrorMessage = "Select a parent category.")]
+    [Display(Name = "Parent Category")]
+    public int ParentCategoryId { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Select a subcategory.")]
+    [Display(Name = "Subcategory")]
     public int CategoryId { get; set; }
 
     [StringLength(2000)]
@@ -43,6 +47,8 @@ public class AdminProductFormViewModel
     public List<AdminProductVariantRowViewModel> Variants { get; set; } = [];
 
     public IReadOnlyList<AdminProductImageViewModel> ExistingImages { get; set; } = [];
+
+    public IReadOnlyList<AdminSelectOptionViewModel> ParentCategories { get; set; } = [];
 
     public IReadOnlyList<AdminSelectOptionViewModel> Categories { get; set; } = [];
 

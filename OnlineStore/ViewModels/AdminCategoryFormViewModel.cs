@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace OnlineStore.ViewModels;
 
@@ -15,9 +16,13 @@ public class AdminCategoryFormViewModel
     [Display(Name = "Description")]
     public string? Description { get; set; }
 
-    [StringLength(500)]
-    [Display(Name = "Image URL")]
-    public string? ImageUrl { get; set; }
+    [Display(Name = "Category Image")]
+    public IFormFile? ImageFile { get; set; }
+
+    public string? ExistingImageUrl { get; set; }
+
+    [Display(Name = "Remove current image")]
+    public bool RemoveImage { get; set; }
 
     [Display(Name = "Parent Category")]
     public int? ParentCategoryId { get; set; }
@@ -32,4 +37,5 @@ public class AdminSelectOptionViewModel
 {
     public int Value { get; set; }
     public string Label { get; set; } = string.Empty;
+    public int? ParentId { get; set; }
 }

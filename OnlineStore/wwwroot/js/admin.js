@@ -34,8 +34,216 @@
   }
 
   initImagePreviews();
+  initCategoryImagePreview();
   initVariantEditor();
+  initCategoryCascade();
+  initAutoSubmitToolbars();
 })();
+
+function initCategoryImagePreview() {
+  const input = document.getElementById('category-image-file');
+  if (!(input instanceof HTMLInputElement)) return;
+
+  const previewId = input.dataset.previewTarget;
+  const grid = previewId ? document.getElementById(previewId) : null;
+  const dropzone = document.getElementById('category-image-dropzone');
+  const existingCard = document.getElementById('category-existing-image');
+  const removeCheckbox = document.querySelector('#category-existing-image input[type="checkbox"]');
+  if (!(grid instanceof HTMLElement)) return;
+
+  /** @type {{ file: File, url: string } | null} */
+  let selected = null;
+
+  const updateGridVisibility = () => {
+    const hasCards = grid.querySelector('.admin-media-card') !== null;
+    grid.hidden = !hasCards;
+  };
+
+  const clearPreview = () => {
+    if (selected) {
+      URL.revokeObjectURL(selected.url);
+      selected = null;
+    }
+    grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
+    if (existingCard instanceof HTMLElement) {
+      existingCard.hidden = false;
+    }
+    updateGridVisibility();
+  };
+
+  const renderPreview = () => {
+    grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
+    if (!selected) {
+      updateGridVisibility();
+      return;
+    }
+
+    if (existingCard instanceof HTMLElement) {
+      existingCard.hidden = true;
+    }
+    if (removeCheckbox instanceof HTMLInputElement) {
+      removeCheckbox.checked = false;
+    }
+
+    const card = document.createElement('article');
+    card.className = 'admin-media-card admin-media-card--preview';
+
+    const preview = document.createElement('div');
+    preview.className = 'admin-media-card__preview';
+
+    const img = document.createElement('img');
+    img.src = selected.url;
+    img.alt = `Selected image: ${selected.file.name}`;
+    img.width = 160;
+    img.height = 200;
+
+    const badge = document.createElement('span');
+    badge.className = 'admin-media-card__badge';
+    badge.textContent = 'New';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'admin-media-card__dismiss';
+    removeBtn.setAttribute('aria-label', `Remove ${selected.file.name}`);
+    removeBtn.textContent = '×';
+    removeBtn.addEventListener('click', () => {
+      const transfer = new DataTransfer();
+      input.files = transfer.files;
+      clearPreview();
+    });
+
+    const name = document.createElement('span');
+    name.className = 'admin-media-card__name';
+    name.textContent = selected.file.name;
+    name.title = selected.file.name;
+
+    preview.append(img, badge, removeBtn);
+    card.append(preview, name);
+    grid.append(card);
+    updateGridVisibility();
+  };
+
+  const applyFile = (file) => {
+    clearPreview();
+    if (!file || !file.type.startsWith('image/')) {
+      return;
+    }
+
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+
+    selected = {
+      file,
+      url: URL.createObjectURL(file)
+    };
+    renderPreview();
+  };
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0] ?? null;
+    applyFile(file);
+  });
+
+  if (dropzone instanceof HTMLElement) {
+    let dragDepth = 0;
+
+    const setDragOver = (active) => {
+      dropzone.classList.toggle('is-dragover', active);
+    };
+
+    dropzone.addEventListener('dragenter', (event) => {
+      event.preventDefault();
+      dragDepth += 1;
+      setDragOver(true);
+    });
+
+    dropzone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+    });
+
+    dropzone.addEventListener('dragleave', (event) => {
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) {
+        setDragOver(false);
+      }
+    });
+
+    dropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dragDepth = 0;
+      setDragOver(false);
+
+      const file = event.dataTransfer?.files?.[0] ?? null;
+      if (file) {
+        applyFile(file);
+      }
+    });
+  }
+}
+
+function initAutoSubmitToolbars() {
+  document.querySelectorAll('form.admin-toolbar[data-auto-submit]').forEach((form) => {
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const submitForm = () => {
+      const params = new URLSearchParams(new FormData(form));
+      [...params.keys()].forEach((key) => {
+        if (!params.get(key)?.trim()) {
+          params.delete(key);
+        }
+      });
+
+      const query = params.toString();
+      window.location.assign(query ? `${form.action}?${query}` : form.action);
+    };
+
+    form.querySelectorAll('select').forEach((select) => {
+      select.addEventListener('change', submitForm);
+    });
+
+    form.querySelectorAll('input[type="search"]').forEach((input) => {
+      let timer = 0;
+      input.addEventListener('input', () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(submitForm, 350);
+      });
+    });
+  });
+}
+
+function initCategoryCascade() {
+  const parentSelect = document.getElementById('product-parent-category');
+  const childSelect = document.getElementById('product-category');
+  if (!(parentSelect instanceof HTMLSelectElement) || !(childSelect instanceof HTMLSelectElement)) return;
+
+  const allOptions = Array.from(childSelect.querySelectorAll('option[data-parent]'));
+
+  const syncChildren = () => {
+    const parentId = parentSelect.value;
+    const previousValue = childSelect.value;
+
+    allOptions.forEach((option) => {
+      const matches = parentId !== '' && option.dataset.parent === parentId;
+      option.hidden = !matches;
+      option.disabled = !matches;
+    });
+
+    const stillValid = allOptions.some(
+      (option) => option.value === previousValue && !option.disabled
+    );
+
+    if (!stillValid) {
+      childSelect.value = '';
+    }
+
+    childSelect.disabled = parentId === '';
+  };
+
+  parentSelect.addEventListener('change', syncChildren);
+  syncChildren();
+}
 
 function initVariantEditor() {
   const body = document.getElementById('product-variant-body');
@@ -92,6 +300,7 @@ function initImagePreviews() {
 
   const previewId = input.dataset.previewTarget;
   const grid = previewId ? document.getElementById(previewId) : null;
+  const dropzone = document.getElementById('product-image-dropzone');
   if (!(grid instanceof HTMLElement)) return;
 
   /** @type {{ file: File, url: string }[]} */
@@ -104,13 +313,13 @@ function initImagePreviews() {
   };
 
   const updateGridVisibility = () => {
-    grid.hidden = grid.querySelector('.admin-image-card') === null;
+    grid.hidden = grid.querySelector('.admin-media-card') === null;
   };
 
   const clearPreviews = () => {
     selected.forEach(({ url }) => URL.revokeObjectURL(url));
     selected = [];
-    grid.querySelectorAll('.admin-image-card--preview').forEach((card) => card.remove());
+    grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
     updateGridVisibility();
   };
 
@@ -125,49 +334,49 @@ function initImagePreviews() {
   };
 
   const renderPreviews = () => {
-    grid.querySelectorAll('.admin-image-card--preview').forEach((card) => card.remove());
+    grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
 
     selected.forEach(({ file, url }, index) => {
-      const card = document.createElement('div');
-      card.className = 'admin-image-card admin-image-card--preview';
+      const card = document.createElement('article');
+      card.className = 'admin-media-card admin-media-card--preview';
 
-      const media = document.createElement('div');
-      media.className = 'admin-image-card__media';
+      const preview = document.createElement('div');
+      preview.className = 'admin-media-card__preview';
 
       const img = document.createElement('img');
       img.src = url;
       img.alt = `Selected image ${index + 1}: ${file.name}`;
-      img.width = 120;
-      img.height = 150;
+      img.width = 160;
+      img.height = 200;
 
       const badge = document.createElement('span');
-      badge.className = 'admin-image-card__badge';
+      badge.className = 'admin-media-card__badge';
       badge.textContent = 'New';
 
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
-      removeBtn.className = 'admin-image-card__dismiss';
+      removeBtn.className = 'admin-media-card__dismiss';
       removeBtn.setAttribute('aria-label', `Remove ${file.name}`);
       removeBtn.textContent = '×';
       removeBtn.addEventListener('click', () => removePreviewAt(index));
 
       const name = document.createElement('span');
-      name.className = 'admin-image-card__name';
+      name.className = 'admin-media-card__name';
       name.textContent = file.name;
       name.title = file.name;
 
-      media.append(img, badge, removeBtn);
-      card.append(media, name);
+      preview.append(img, badge, removeBtn);
+      card.append(preview, name);
       grid.append(card);
     });
 
     updateGridVisibility();
   };
 
-  input.addEventListener('change', () => {
+  const applyFiles = (fileList) => {
     clearPreviews();
 
-    const files = Array.from(input.files ?? []).filter((file) => file.type.startsWith('image/'));
+    const files = Array.from(fileList ?? []).filter((file) => file.type.startsWith('image/'));
     if (files.length === 0) {
       syncInputFiles();
       return;
@@ -180,5 +389,44 @@ function initImagePreviews() {
 
     syncInputFiles();
     renderPreviews();
-  });
+  };
+
+  input.addEventListener('change', () => applyFiles(input.files));
+
+  if (dropzone instanceof HTMLElement) {
+    let dragDepth = 0;
+
+    const setDragOver = (active) => {
+      dropzone.classList.toggle('is-dragover', active);
+    };
+
+    dropzone.addEventListener('dragenter', (event) => {
+      event.preventDefault();
+      dragDepth += 1;
+      setDragOver(true);
+    });
+
+    dropzone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+    });
+
+    dropzone.addEventListener('dragleave', (event) => {
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) {
+        setDragOver(false);
+      }
+    });
+
+    dropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dragDepth = 0;
+      setDragOver(false);
+
+      const files = event.dataTransfer?.files;
+      if (files?.length) {
+        applyFiles(files);
+      }
+    });
+  }
 }

@@ -4,6 +4,8 @@ namespace OnlineStore.ViewModels;
 
 public class ProductFeedbackSubmitViewModel
 {
+    public int? FeedbackId { get; set; }
+
     public int OrderId { get; set; }
     public int ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;
@@ -17,6 +19,10 @@ public class ProductFeedbackSubmitViewModel
     [StringLength(2000, ErrorMessage = "Comment cannot exceed 2000 characters.")]
     [Display(Name = "Comment")]
     public string? Comment { get; set; }
+
+    public string? ReturnUrl { get; set; }
+
+    public bool IsEdit => FeedbackId.HasValue;
 }
 
 public class GeneralFeedbackViewModel
@@ -39,6 +45,9 @@ public class GeneralFeedbackViewModel
 
 public class ProductReviewViewModel
 {
+    public int FeedbackId { get; set; }
+    public int UserId { get; set; }
+    public bool IsOwnReview { get; set; }
     public string ReviewerName { get; set; } = string.Empty;
     public int Rating { get; set; }
     public string? Comment { get; set; }

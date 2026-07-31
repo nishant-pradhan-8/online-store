@@ -2,6 +2,7 @@ import { getWishlistIds, toggleWishlistId } from './wishlist-storage.js';
 
 /**
  * @typedef {{ url: string, alt: string, color: string }} GalleryImage
+ * @typedef {{ size: string, color: string, stock: number }} VariantAvailability
  */
 
 /**
@@ -27,6 +28,35 @@ const readGalleryImages = () => {
   try {
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? normalizeGalleryImages(parsed) : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * @returns {VariantAvailability[]}
+ */
+const readVariantAvailability = () => {
+  const dataEl = document.getElementById('product-variants-data');
+  if (!(dataEl instanceof HTMLScriptElement) || !dataEl.textContent?.trim()) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(dataEl.textContent);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => {
+        const variant = /** @type {{ size?: unknown, color?: unknown, stock?: unknown }} */ (item);
+        return {
+          size: typeof variant.size === 'string' ? variant.size.trim() : '',
+          color: typeof variant.color === 'string' ? variant.color.trim() : '',
+          stock: typeof variant.stock === 'number' ? variant.stock : Number(variant.stock) || 0
+        };
+      })
+      .filter((variant) => variant.size && variant.color);
   } catch {
     return [];
   }
@@ -127,41 +157,240 @@ const renderGallery = (visible, activeIndex = 0) => {
   });
 };
 
+const syncHiddenInput = (id, value) => {
+  const input = document.getElementById(id);
+  if (input instanceof HTMLInputElement) {
+    input.value = value;
+  }
+};
+
 /**
+ * @param {VariantAvailability[]} variants
+ * @param {string} color
+ * @param {string} size
+ */
+const isVariantAvailable = (variants, color, size) => {
+  const colorKey = color.trim().toLowerCase();
+  const sizeKey = size.trim().toLowerCase();
+  if (!colorKey || !sizeKey) return false;
+
+  return variants.some(
+    (variant) =>
+      variant.stock > 0 &&
+      variant.color.toLowerCase() === colorKey &&
+      variant.size.toLowerCase() === sizeKey
+  );
+};
+
+/**
+ * @param {VariantAvailability[]} variants
+ * @param {string} color
+ */
+const sizesForColor = (variants, color) => {
+  const colorKey = color.trim().toLowerCase();
+  if (!colorKey) {
+    return new Set(
+      variants.filter((variant) => variant.stock > 0).map((variant) => variant.size.toLowerCase())
+    );
+  }
+
+  return new Set(
+    variants
+      .filter((variant) => variant.stock > 0 && variant.color.toLowerCase() === colorKey)
+      .map((variant) => variant.size.toLowerCase())
+  );
+};
+
+/**
+ * @param {VariantAvailability[]} variants
+ * @param {string} size
+ */
+const colorsForSize = (variants, size) => {
+  const sizeKey = size.trim().toLowerCase();
+  if (!sizeKey) {
+    return new Set(
+      variants.filter((variant) => variant.stock > 0).map((variant) => variant.color.toLowerCase())
+    );
+  }
+
+  return new Set(
+    variants
+      .filter((variant) => variant.stock > 0 && variant.size.toLowerCase() === sizeKey)
+      .map((variant) => variant.color.toLowerCase())
+  );
+};
+
+/**
+ * @param {HTMLButtonElement} button
+ * @param {boolean} unavailable
+ */
+const setOptionUnavailable = (button, unavailable) => {
+  button.classList.toggle('is-unavailable', unavailable);
+  button.disabled = unavailable;
+  button.setAttribute('aria-disabled', String(unavailable));
+  if (unavailable) {
+    button.classList.remove('is-active');
+    button.setAttribute('aria-pressed', 'false');
+  }
+};
+
+/**
+ * @param {VariantAvailability[]} variants
  * @param {(color: string) => void} onColorChange
  */
-const initColorSelection = (onColorChange) => {
-  const colors = document.querySelectorAll('.product-detail__color');
+const initOptionSelection = (variants, onColorChange) => {
+  const colorButtons = Array.from(document.querySelectorAll('.product-detail__color'))
+    .filter((el) => el instanceof HTMLButtonElement);
+  const sizeButtons = Array.from(document.querySelectorAll('.product-detail__size'))
+    .filter((el) => el instanceof HTMLButtonElement);
 
-  colors.forEach((color) => {
-    if (!(color instanceof HTMLButtonElement)) return;
+  /** @type {string} */
+  let selectedColor = '';
+  /** @type {string} */
+  let selectedSize = '';
 
+  const getSelectedColor = () => selectedColor;
+  const getSelectedSize = () => selectedSize;
+
+  const syncConstraints = () => {
+    const availableSizes = sizesForColor(variants, selectedColor);
+    const availableColors = colorsForSize(variants, selectedSize);
+
+    sizeButtons.forEach((button) => {
+      const size = button.dataset.size ?? '';
+      const unavailable = size !== '' && !availableSizes.has(size.toLowerCase());
+      setOptionUnavailable(button, unavailable);
+    });
+
+    colorButtons.forEach((button) => {
+      const color = button.dataset.color ?? '';
+      const unavailable = color !== '' && !availableColors.has(color.toLowerCase());
+      setOptionUnavailable(button, unavailable);
+    });
+
+    if (selectedSize && !availableSizes.has(selectedSize.toLowerCase())) {
+      selectedSize = '';
+      syncHiddenInput('selected-size', '');
+      sizeButtons.forEach((button) => {
+        button.classList.remove('is-active');
+        button.setAttribute('aria-pressed', 'false');
+      });
+    }
+
+    if (selectedColor && !availableColors.has(selectedColor.toLowerCase())) {
+      selectedColor = '';
+      syncHiddenInput('selected-color', '');
+      colorButtons.forEach((button) => {
+        button.classList.remove('is-active');
+        button.setAttribute('aria-pressed', 'false');
+      });
+      onColorChange('');
+    }
+
+    // Re-apply after clearing invalid selection so the other axis updates.
+    const sizesAfter = sizesForColor(variants, selectedColor);
+    const colorsAfter = colorsForSize(variants, selectedSize);
+
+    sizeButtons.forEach((button) => {
+      const size = button.dataset.size ?? '';
+      setOptionUnavailable(button, size !== '' && !sizesAfter.has(size.toLowerCase()));
+      if (selectedSize && size.toLowerCase() === selectedSize.toLowerCase()) {
+        button.classList.add('is-active');
+        button.setAttribute('aria-pressed', 'true');
+      }
+    });
+
+    colorButtons.forEach((button) => {
+      const color = button.dataset.color ?? '';
+      setOptionUnavailable(button, color !== '' && !colorsAfter.has(color.toLowerCase()));
+      if (selectedColor && color.toLowerCase() === selectedColor.toLowerCase()) {
+        button.classList.add('is-active');
+        button.setAttribute('aria-pressed', 'true');
+      }
+    });
+  };
+
+  colorButtons.forEach((color) => {
     color.setAttribute('aria-pressed', 'false');
 
     color.addEventListener('click', () => {
+      if (color.disabled) return;
+
       const value = color.dataset.color ?? '';
       const wasActive = color.classList.contains('is-active');
 
-      colors.forEach((item) => {
+      colorButtons.forEach((item) => {
         item.classList.remove('is-active');
         item.setAttribute('aria-pressed', 'false');
       });
 
       if (wasActive) {
+        selectedColor = '';
         syncHiddenInput('selected-color', '');
         onColorChange('');
+        syncConstraints();
         return;
       }
 
+      selectedColor = value;
       color.classList.add('is-active');
       color.setAttribute('aria-pressed', 'true');
       syncHiddenInput('selected-color', value);
       onColorChange(value);
+      syncConstraints();
     });
   });
 
+  sizeButtons.forEach((size) => {
+    size.setAttribute('aria-pressed', 'false');
+
+    size.addEventListener('click', () => {
+      if (size.disabled) return;
+
+      const value = size.dataset.size ?? '';
+      const wasActive = size.classList.contains('is-active');
+
+      sizeButtons.forEach((item) => {
+        item.classList.remove('is-active');
+        item.setAttribute('aria-pressed', 'false');
+      });
+
+      if (wasActive) {
+        selectedSize = '';
+        syncHiddenInput('selected-size', '');
+        syncConstraints();
+        return;
+      }
+
+      selectedSize = value;
+      size.classList.add('is-active');
+      size.setAttribute('aria-pressed', 'true');
+      syncHiddenInput('selected-size', value);
+      syncConstraints();
+    });
+  });
+
+  // Prefer first in-stock size as a starting point when possible.
+  const firstAvailableSize = sizeButtons.find((button) => {
+    const size = button.dataset.size ?? '';
+    return sizesForColor(variants, '').has(size.toLowerCase());
+  });
+
+  if (firstAvailableSize) {
+    selectedSize = firstAvailableSize.dataset.size ?? '';
+    firstAvailableSize.classList.add('is-active');
+    firstAvailableSize.setAttribute('aria-pressed', 'true');
+    syncHiddenInput('selected-size', selectedSize);
+  } else {
+    syncHiddenInput('selected-size', '');
+  }
+
   syncHiddenInput('selected-color', '');
   onColorChange('');
+  syncConstraints();
+
+  return { getSelectedColor, getSelectedSize, isCombinationAvailable: () =>
+    isVariantAvailable(variants, selectedColor, selectedSize) };
 };
 
 const initGallery = () => {
@@ -174,33 +403,10 @@ const initGallery = () => {
   };
 };
 
-const syncHiddenInput = (id, value) => {
-  const input = document.getElementById(id);
-  if (input instanceof HTMLInputElement) {
-    input.value = value;
-  }
-};
-
-const initSizeSelection = () => {
-  const sizes = document.querySelectorAll('.product-detail__size');
-
-  sizes.forEach((size, index) => {
-    if (!(size instanceof HTMLButtonElement)) return;
-
-    if (index === 0) {
-      size.classList.add('is-active');
-      syncHiddenInput('selected-size', size.dataset.size ?? '');
-    }
-
-    size.addEventListener('click', () => {
-      sizes.forEach((item) => item.classList.remove('is-active'));
-      size.classList.add('is-active');
-      syncHiddenInput('selected-size', size.dataset.size ?? '');
-    });
-  });
-};
-
-const initAddToCart = () => {
+/**
+ * @param {() => boolean} isCombinationAvailable
+ */
+const initAddToCart = (isCombinationAvailable) => {
   const form = document.getElementById('product-add-form');
   if (!(form instanceof HTMLFormElement)) return;
 
@@ -212,6 +418,12 @@ const initAddToCart = () => {
         || !color.value || !size.value) {
       event.preventDefault();
       window.alert('Please select a color and size.');
+      return;
+    }
+
+    if (!isCombinationAvailable()) {
+      event.preventDefault();
+      window.alert('That size and color combination is not available.');
     }
   });
 };
@@ -248,10 +460,10 @@ const initWishlist = () => {
 };
 
 const initProductDetail = () => {
+  const variants = readVariantAvailability();
   const applyGalleryColor = initGallery();
-  initColorSelection(applyGalleryColor);
-  initSizeSelection();
-  initAddToCart();
+  const options = initOptionSelection(variants, applyGalleryColor);
+  initAddToCart(options.isCombinationAvailable);
   initWishlist();
 };
 

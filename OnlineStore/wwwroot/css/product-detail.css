@@ -218,6 +218,25 @@
   color: var(--white);
 }
 
+.product-detail__size.is-unavailable,
+.product-detail__color.is-unavailable {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.product-detail__size.is-unavailable {
+  text-decoration: line-through;
+  border-color: #ddd;
+  background: #f7f7f7;
+  color: #999;
+}
+
+.product-detail__color.is-unavailable {
+  box-shadow: none;
+  transform: none;
+}
+
 .product-detail__guides {
   display: flex;
   align-items: center;

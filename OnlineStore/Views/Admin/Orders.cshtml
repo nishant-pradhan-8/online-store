@@ -10,17 +10,32 @@
     </div>
 </div>
 
-<div class="admin-card">
+<div class="admin-card admin-card--table">
     <nav class="admin-tabs" aria-label="Order status filters">
         @foreach (var tab in Model.StatusTabs)
         {
-            <a asp-action="Orders" asp-route-status="@tab"
+            <a asp-action="Orders"
+               asp-route-status="@tab"
+               asp-route-q="@(Model.HasSearch ? Model.Search : null)"
                class="admin-tabs__link @(Model.ActiveStatus == tab ? "is-active" : "")"
                aria-current="@(Model.ActiveStatus == tab ? "page" : null)">
                 @tab
             </a>
         }
     </nav>
+
+    <form method="get" asp-action="Orders" class="admin-toolbar" role="search" data-auto-submit>
+        <input type="hidden" name="status" value="@Model.ActiveStatus" />
+        <div class="admin-toolbar__search">
+            <label class="visually-hidden" for="order-search">Search orders</label>
+            <input id="order-search"
+                   type="search"
+                   name="q"
+                   value="@Model.Search"
+                   class="form-control form-control-sm"
+                   placeholder="Search by order #, name, or email" />
+        </div>
+    </form>
 
     <div class="admin-card__body">
         @if (Model.Orders.Count > 0)
@@ -57,16 +72,21 @@
                                     <form asp-action="UpdateStatus" method="post" class="admin-status-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="orderId" value="@order.OrderId" />
+                                        <input type="hidden" name="returnStatus" value="@Model.ActiveStatus" />
+                                        @if (Model.HasSearch)
+                                        {
+                                            <input type="hidden" name="q" value="@Model.Search" />
+                                        }
                                         <select name="status" class="form-select form-select-sm" aria-label="Update status for @order.OrderNumber">
-                                            @foreach (var tab in Model.StatusTabs)
+                                            @foreach (var option in Model.StatusOptions)
                                             {
-                                                if (order.Status == tab)
+                                                if (order.Status == option)
                                                 {
-                                                    <option value="@tab" selected>@tab</option>
+                                                    <option value="@option" selected>@option</option>
                                                 }
                                                 else
                                                 {
-                                                    <option value="@tab">@tab</option>
+                                                    <option value="@option">@option</option>
                                                 }
                                             }
                                         </select>
@@ -81,7 +101,16 @@
         }
         else
         {
-            <p class="admin-empty">No @Model.ActiveStatus.ToLower() orders found.</p>
+            <p class="admin-empty">
+                @if (Model.HasSearch)
+                {
+                    @(Model.IsAllTab ? "No orders match your search." : $"No {Model.ActiveStatus.ToLower()} orders match your search.")
+                }
+                else
+                {
+                    @(Model.IsAllTab ? "No orders found." : $"No {Model.ActiveStatus.ToLower()} orders found.")
+                }
+            </p>
         }
     </div>
 </div>

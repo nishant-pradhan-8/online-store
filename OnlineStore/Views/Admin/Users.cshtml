@@ -10,55 +10,128 @@
     </div>
 </div>
 
-<div class="admin-card">
-    <div class="admin-card__header">
-        <h2 class="admin-card__title">All Users (@Model.Users.Count)</h2>
-    </div>
-    <div class="admin-card__body">
-        <div class="admin-table-wrap">
-            <table class="admin-table table mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col">Name</th>
-                        <th scope="col">Email</th>
-                        <th scope="col">Role</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Joined</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Model.Users)
-                    {
-                        <tr>
-                            <td><strong>@user.FullName</strong></td>
-                            <td>@user.Email</td>
-                            <td>
-                                <span class="admin-badge @(user.Role == "Admin" ? "admin-badge--admin" : "admin-badge--member")">@user.Role</span>
-                            </td>
-                            <td>
-                                <span class="admin-badge @(user.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
-                                    @(user.IsActive ? "Active" : "Inactive")
-                                </span>
-                            </td>
-                            <td>@user.CreatedAtDisplay</td>
-                            <td>
-                                <div class="admin-table__actions">
-                                    <a asp-action="UserEdit" asp-route-id="@user.UserId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
-                                    @if (user.Role != "Admin")
-                                    {
-                                        <form asp-action="UserDelete" asp-route-id="@user.UserId" method="post" class="d-inline"
-                                              onsubmit="return confirm('Delete @user.FullName? This cannot be undone.');">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
-                                        </form>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="admin-card admin-card--table">
+    <form method="get" asp-action="Users" class="admin-toolbar" role="search" data-auto-submit>
+        <div class="admin-toolbar__search">
+            <label class="visually-hidden" for="user-search">Search users</label>
+            <input id="user-search"
+                   type="search"
+                   name="q"
+                   value="@Model.Search"
+                   class="form-control form-control-sm"
+                   placeholder="Search by name or email" />
         </div>
+        <div class="admin-toolbar__filters">
+            <label class="visually-hidden" for="user-role">Role</label>
+            <select id="user-role" name="role" class="form-select form-select-sm">
+                @if (string.IsNullOrEmpty(Model.Role))
+                {
+                    <option value="" selected>All roles</option>
+                }
+                else
+                {
+                    <option value="">All roles</option>
+                }
+                @if (Model.Role == "Admin")
+                {
+                    <option value="Admin" selected>Admin</option>
+                }
+                else
+                {
+                    <option value="Admin">Admin</option>
+                }
+                @if (Model.Role == "Member")
+                {
+                    <option value="Member" selected>Member</option>
+                }
+                else
+                {
+                    <option value="Member">Member</option>
+                }
+            </select>
+
+            <label class="visually-hidden" for="user-status">Status</label>
+            <select id="user-status" name="status" class="form-select form-select-sm">
+                @if (string.IsNullOrEmpty(Model.Status))
+                {
+                    <option value="" selected>All statuses</option>
+                }
+                else
+                {
+                    <option value="">All statuses</option>
+                }
+                @if (Model.Status == "active")
+                {
+                    <option value="active" selected>Active</option>
+                }
+                else
+                {
+                    <option value="active">Active</option>
+                }
+                @if (Model.Status == "inactive")
+                {
+                    <option value="inactive" selected>Inactive</option>
+                }
+                else
+                {
+                    <option value="inactive">Inactive</option>
+                }
+            </select>
+        </div>
+    </form>
+
+    <div class="admin-card__body">
+        @if (Model.Users.Count > 0)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Joined</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users)
+                        {
+                            <tr>
+                                <td><strong>@user.FullName</strong></td>
+                                <td>@user.Email</td>
+                                <td>
+                                    <span class="admin-badge @(user.Role == "Admin" ? "admin-badge--admin" : "admin-badge--member")">@user.Role</span>
+                                </td>
+                                <td>
+                                    <span class="admin-badge @(user.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                        @(user.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>@user.CreatedAtDisplay</td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <a asp-action="UserEdit" asp-route-id="@user.UserId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                        @if (user.Role != "Admin")
+                                        {
+                                            <form asp-action="UserDelete" asp-route-id="@user.UserId" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Delete @user.FullName? This cannot be undone.');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="admin-empty">@(Model.HasFilters ? "No users match your search." : "No users found.")</p>
+        }
     </div>
 </div>

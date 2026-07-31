@@ -187,6 +187,29 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         };
     }
 
+    public async Task<IReadOnlyList<string>> GetDistinctActiveSizesAsync()
+    {
+        var sizes = await context.ProductVariants
+            .AsNoTracking()
+            .Where(v => v.Product.IsActive && !string.IsNullOrWhiteSpace(v.Size))
+            .Select(v => v.Size)
+            .Distinct()
+            .ToListAsync();
+
+        return sizes
+            .OrderBy(size => SizeSortIndex(size))
+            .ThenBy(size => size, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static int SizeSortIndex(string size)
+    {
+        string[] preferredOrder = ["XS", "S", "M", "L", "XL", "2X", "XXL"];
+        var index = Array.FindIndex(preferredOrder, s =>
+            string.Equals(s, size, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 ? index : int.MaxValue;
+    }
+
     private IQueryable<Product> BuildProductQuery() =>
         context.Products
             .AsNoTracking()
@@ -195,15 +218,34 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .Include(p => p.ProductVariants)
             .Include(p => p.ProductImages);
 
-    public async Task<IReadOnlyList<Product>> GetAllForAdminAsync(CancellationToken cancellationToken = default) =>
-        await context.Products
+    public async Task<IReadOnlyList<Product>> GetAllForAdminAsync(
+        string? search = null,
+        string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Products
             .AsNoTracking()
             .Include(p => p.Category)
                 .ThenInclude(c => c.ParentCategory)
             .Include(p => p.ProductVariants)
             .Include(p => p.ProductImages)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(p => p.ProductName.Contains(term));
+        }
+
+        if (string.Equals(status, "active", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(p => p.IsActive);
+        else if (string.Equals(status, "inactive", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(p => !p.IsActive);
+
+        return await query
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken);
+    }
 
     public Task<Product?> GetByIdForAdminAsync(int productId, CancellationToken cancellationToken = default) =>
         context.Products

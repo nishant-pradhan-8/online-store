@@ -10,6 +10,7 @@ public class AdminService(
     IUserRepository userRepository,
     IProductRepository productRepository,
     ICategoryRepository categoryRepository,
+    IPaymentRepository paymentRepository,
     IOrderService orderService,
     IWebHostEnvironment environment) : IAdminService
 {
@@ -19,6 +20,8 @@ public class AdminService(
 
     private static readonly string[] DefaultSizes = ["XS", "S", "M", "L", "XL", "2X"];
     private static readonly string[] Statuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+    private static readonly string[] OrderStatusTabs = ["All", "Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+    private static readonly string[] PaymentStatuses = ["Pending", "Paid", "Failed", "Refunded"];
 
     public IReadOnlyList<string> OrderStatuses => Statuses;
 
@@ -103,11 +106,27 @@ public class AdminService(
         };
     }
 
-    public async Task<AdminUserListViewModel> GetUsersAsync(CancellationToken cancellationToken = default)
+    public async Task<AdminUserListViewModel> GetUsersAsync(
+        string? search = null,
+        string? role = null,
+        string? status = null,
+        CancellationToken cancellationToken = default)
     {
-        var users = await userRepository.GetAllAsync(cancellationToken);
+        var normalizedSearch = NormalizeSearch(search);
+        var normalizedRole = NormalizeRole(role);
+        var normalizedStatus = NormalizeActiveStatus(status);
+
+        var users = await userRepository.GetAllAsync(
+            normalizedSearch,
+            normalizedRole,
+            normalizedStatus,
+            cancellationToken);
+
         return new AdminUserListViewModel
         {
+            Search = normalizedSearch ?? string.Empty,
+            Role = normalizedRole ?? string.Empty,
+            Status = normalizedStatus ?? string.Empty,
             Users = users.Select(MapUserRow).ToList()
         };
     }
@@ -162,17 +181,30 @@ public class AdminService(
         return deleted ? (true, null) : (false, "User not found.");
     }
 
-    public async Task<AdminProductListViewModel> GetProductsAsync(CancellationToken cancellationToken = default)
+    public async Task<AdminProductListViewModel> GetProductsAsync(
+        string? search = null,
+        string? status = null,
+        CancellationToken cancellationToken = default)
     {
-        var products = await productRepository.GetAllForAdminAsync(cancellationToken);
+        var normalizedSearch = NormalizeSearch(search);
+        var normalizedStatus = NormalizeActiveStatus(status);
+
+        var products = await productRepository.GetAllForAdminAsync(
+            normalizedSearch,
+            normalizedStatus,
+            cancellationToken);
+
         return new AdminProductListViewModel
         {
+            Search = normalizedSearch ?? string.Empty,
+            Status = normalizedStatus ?? string.Empty,
             Products = products.Select(MapProductRow).ToList()
         };
     }
 
     public async Task<AdminProductFormViewModel?> GetProductFormAsync(int? productId, CancellationToken cancellationToken = default)
     {
+        var parentCategories = await categoryRepository.GetParentCategoryOptionsAsync(cancellationToken);
         var categories = await categoryRepository.GetSubcategoryOptionsAsync(cancellationToken);
         var sizes = DefaultSizes;
 
@@ -180,6 +212,7 @@ public class AdminService(
         {
             return new AdminProductFormViewModel
             {
+                ParentCategories = parentCategories,
                 Categories = categories,
                 AvailableColors = ColorHelper.KnownColorNames,
                 AvailableSizes = sizes,
@@ -216,6 +249,7 @@ public class AdminService(
         {
             ProductId = product.ProductID,
             ProductName = product.ProductName,
+            ParentCategoryId = product.Category.ParentCategoryID ?? 0,
             CategoryId = product.CategoryID,
             Description = product.Description,
             Price = product.Price,
@@ -245,6 +279,7 @@ public class AdminService(
                     SKU = v.SKU
                 })
                 .ToList(),
+            ParentCategories = parentCategories,
             Categories = categories,
             AvailableColors = availableColors.ToList(),
             AvailableSizes = sizes
@@ -255,6 +290,10 @@ public class AdminService(
         AdminProductFormViewModel model,
         CancellationToken cancellationToken = default)
     {
+        var categoryError = await ValidateProductCategoryAsync(model, cancellationToken);
+        if (categoryError is not null)
+            return (false, categoryError);
+
         var newFiles = GetValidNewImages(model.NewImages);
         if (newFiles.Count == 0)
             return (false, "Please upload at least one product image.");
@@ -317,6 +356,10 @@ public class AdminService(
     {
         if (!model.ProductId.HasValue)
             return (false, "Product not found.");
+
+        var categoryError = await ValidateProductCategoryAsync(model, cancellationToken);
+        if (categoryError is not null)
+            return (false, categoryError);
 
         var product = await productRepository.GetByIdForAdminAsync(model.ProductId.Value, cancellationToken);
         if (product is null)
@@ -516,6 +559,23 @@ public class AdminService(
         return $"{prefix}-{colorPart}-{size.ToUpperInvariant()}-{index}";
     }
 
+    private async Task<string?> ValidateProductCategoryAsync(
+        AdminProductFormViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (model.ParentCategoryId <= 0 || model.CategoryId <= 0)
+            return "Select both a parent category and a subcategory.";
+
+        var subcategory = await categoryRepository.GetByIdForAdminAsync(model.CategoryId, cancellationToken);
+        if (subcategory is null || !subcategory.IsActive || subcategory.ParentCategoryID is null)
+            return "Select a valid subcategory.";
+
+        if (subcategory.ParentCategoryID != model.ParentCategoryId)
+            return "The subcategory does not belong to the selected parent category.";
+
+        return null;
+    }
+
     private static List<IFormFile> GetValidNewImages(List<IFormFile>? files) =>
         files?
             .Where(f => f is { Length: > 0 })
@@ -560,7 +620,7 @@ public class AdminService(
             CategoryId = category.CategoryID,
             CategoryName = category.CategoryName,
             Description = category.Description,
-            ImageUrl = category.ImageURL,
+            ExistingImageUrl = category.ImageURL,
             ParentCategoryId = category.ParentCategoryID,
             IsActive = category.IsActive,
             ParentCategories = parentCategories
@@ -571,11 +631,22 @@ public class AdminService(
         AdminCategoryFormViewModel model,
         CancellationToken cancellationToken = default)
     {
+        string? imageUrl = null;
+        if (model.ImageFile is not null)
+        {
+            if (!ProductImageStorage.IsValidImage(model.ImageFile))
+                return (false, "Use JPG, PNG, WEBP, or GIF for the category image.");
+
+            imageUrl = await ProductImageStorage.SaveCategoryAsync(model.ImageFile, environment, cancellationToken);
+            if (imageUrl is null)
+                return (false, "Could not save the category image.");
+        }
+
         var category = new Category
         {
             CategoryName = model.CategoryName.Trim(),
             Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
-            ImageURL = string.IsNullOrWhiteSpace(model.ImageUrl) ? null : model.ImageUrl.Trim(),
+            ImageURL = imageUrl,
             ParentCategoryID = model.ParentCategoryId,
             IsActive = model.IsActive
         };
@@ -598,9 +669,26 @@ public class AdminService(
         if (category is null)
             return (false, "Category not found.");
 
+        if (model.ImageFile is not null)
+        {
+            if (!ProductImageStorage.IsValidImage(model.ImageFile))
+                return (false, "Use JPG, PNG, WEBP, or GIF for the category image.");
+
+            var imageUrl = await ProductImageStorage.SaveCategoryAsync(model.ImageFile, environment, cancellationToken);
+            if (imageUrl is null)
+                return (false, "Could not save the category image.");
+
+            ProductImageStorage.DeleteIfLocal(category.ImageURL, environment);
+            category.ImageURL = imageUrl;
+        }
+        else if (model.RemoveImage)
+        {
+            ProductImageStorage.DeleteIfLocal(category.ImageURL, environment);
+            category.ImageURL = null;
+        }
+
         category.CategoryName = model.CategoryName.Trim();
         category.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
-        category.ImageURL = string.IsNullOrWhiteSpace(model.ImageUrl) ? null : model.ImageUrl.Trim();
         category.ParentCategoryID = model.ParentCategoryId;
         category.IsActive = model.IsActive;
 
@@ -616,22 +704,79 @@ public class AdminService(
         return (result.Success, result.ErrorMessage);
     }
 
-    public async Task<AdminOrderListViewModel> GetOrdersAsync(string? status, CancellationToken cancellationToken = default)
+    public async Task<AdminOrderListViewModel> GetOrdersAsync(
+        string? status,
+        string? search = null,
+        CancellationToken cancellationToken = default)
     {
-        var activeStatus = string.IsNullOrWhiteSpace(status) ? "Pending" : status;
-        if (!Statuses.Contains(activeStatus))
-            activeStatus = "Pending";
+        var activeStatus = string.IsNullOrWhiteSpace(status) ? "All" : status.Trim();
+        if (!OrderStatusTabs.Contains(activeStatus, StringComparer.OrdinalIgnoreCase))
+            activeStatus = "All";
+        else
+            activeStatus = OrderStatusTabs.First(t => t.Equals(activeStatus, StringComparison.OrdinalIgnoreCase));
 
-        var orders = await orderRepository.GetOrdersByStatusAsync(activeStatus, cancellationToken);
+        var normalizedSearch = NormalizeSearch(search);
+        var filterStatus = string.Equals(activeStatus, "All", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : activeStatus;
+        var orders = await orderRepository.GetOrdersByStatusAsync(filterStatus, normalizedSearch, cancellationToken);
 
         return new AdminOrderListViewModel
         {
             ActiveStatus = activeStatus,
-            StatusTabs = Statuses,
-            Orders = orders.Select(MapOrderRow).ToList(),
-            StatusOptions = Statuses
-                .Select((label, index) => new AdminSelectOptionViewModel { Value = index, Label = label })
-                .ToList()
+            Search = normalizedSearch ?? string.Empty,
+            StatusTabs = OrderStatusTabs,
+            StatusOptions = Statuses,
+            Orders = orders.Select(MapOrderRow).ToList()
+        };
+    }
+
+    public async Task<AdminPaymentListViewModel> GetPaymentsAsync(
+        string? search = null,
+        string? status = null,
+        string? method = null,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedSearch = NormalizeSearch(search);
+        var normalizedStatus = NormalizePaymentStatus(status);
+        var normalizedMethod = NormalizePaymentMethod(method);
+
+        var payments = await paymentRepository.GetAllForAdminAsync(
+            normalizedSearch,
+            normalizedStatus,
+            normalizedMethod,
+            cancellationToken);
+
+        return new AdminPaymentListViewModel
+        {
+            Search = normalizedSearch ?? string.Empty,
+            Status = normalizedStatus ?? string.Empty,
+            Method = normalizedMethod ?? string.Empty,
+            StatusOptions = PaymentStatuses,
+            MethodOptions =
+            [
+                new AdminSelectOptionViewModel
+                {
+                    Value = 0,
+                    Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery)
+                },
+                new AdminSelectOptionViewModel
+                {
+                    Value = 1,
+                    Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.Esewa)
+                },
+                new AdminSelectOptionViewModel
+                {
+                    Value = 2,
+                    Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.Khalti)
+                },
+                new AdminSelectOptionViewModel
+                {
+                    Value = 3,
+                    Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps)
+                }
+            ],
+            Payments = payments.Select(MapPaymentRow).ToList()
         };
     }
 
@@ -705,6 +850,24 @@ public class AdminService(
             ItemCount = order.OrderItems.Count
         };
 
+    private static AdminPaymentRowViewModel MapPaymentRow(Payment payment) =>
+        new()
+        {
+            PaymentId = payment.PaymentID,
+            OrderId = payment.OrderID,
+            OrderNumber = $"#{payment.OrderID}",
+            CustomerName = payment.Order.User.FullName,
+            CustomerEmail = payment.Order.User.Email,
+            Method = PaymentMethodHelper.ToDisplay(payment.PaymentMethod),
+            Status = PaymentMethodHelper.ToDisplay(payment.PaymentStatus),
+            AmountDisplay = FormatPrice(payment.Amount),
+            TransactionRef = string.IsNullOrWhiteSpace(payment.TransactionRef) ? "—" : payment.TransactionRef,
+            PaidAtDisplay = payment.PaidAt.HasValue
+                ? payment.PaidAt.Value.ToLocalTime().ToString("MMM d, yyyy")
+                : "—",
+            CreatedAtDisplay = payment.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")
+        };
+
     private static AdminRecentOrderViewModel MapRecentOrder(Order order) =>
         new()
         {
@@ -724,6 +887,42 @@ public class AdminService(
             "year" => "year",
             _ => "7"
         };
+
+    private static string? NormalizeSearch(string? search) =>
+        string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
+    private static string? NormalizeRole(string? role) =>
+        role?.Trim() switch
+        {
+            "Admin" => "Admin",
+            "Member" => "Member",
+            _ => null
+        };
+
+    private static string? NormalizeActiveStatus(string? status) =>
+        status?.Trim().ToLowerInvariant() switch
+        {
+            "active" => "active",
+            "inactive" => "inactive",
+            _ => null
+        };
+
+    private static string? NormalizePaymentStatus(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+            return null;
+
+        return PaymentStatuses.FirstOrDefault(s =>
+            s.Equals(status.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? NormalizePaymentMethod(string? method)
+    {
+        if (!PaymentMethodHelper.TryParse(method, out var parsed))
+            return null;
+
+        return PaymentMethodHelper.ToDisplay(parsed);
+    }
 
     private static (DateTime StartDate, DateTime EndDate, bool GroupByMonth) ResolveSalesPeriod(string period)
     {

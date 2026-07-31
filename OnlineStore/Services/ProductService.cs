@@ -32,6 +32,7 @@ public class ProductService(
         {
             Products = products.Select(ProductMapper.ToListItem).ToList(),
             CategoryFilters = await categoryRepository.GetCategoryFiltersAsync(),
+            AvailableSizes = await productRepository.GetDistinctActiveSizesAsync(),
             Filters = filters,
             FilterCounts = await productRepository.GetAvailabilityCountsAsync(),
             Pagination = new PaginationViewModel
@@ -44,17 +45,32 @@ public class ProductService(
         };
     }
 
-    public async Task<ProductDetailViewModel?> GetProductDetailAsync(int productId)
+    public async Task<ProductDetailViewModel?> GetProductDetailAsync(int productId, int? userId = null)
     {
         var product = await productRepository.GetActiveProductByIdAsync(productId);
         if (product is null)
             return null;
 
-        var reviews = await feedbackService.GetProductReviewsAsync(productId);
-        return MapToDetail(product, reviews);
+        var reviews = await feedbackService.GetProductReviewsAsync(productId, userId);
+        var reviewableOrderId = userId is int uid
+            ? await feedbackService.GetReviewableOrderIdAsync(uid, productId)
+            : null;
+        var hasPurchased = userId is int purchaserId
+            && await feedbackService.HasPurchasedProductAsync(purchaserId, productId);
+        var editForm = userId is int editorId && reviewableOrderId is null
+            ? await feedbackService.GetEditFormAsync(editorId, productId)
+            : null;
+
+        return MapToDetail(product, reviews, reviewableOrderId, editForm, userId.HasValue, hasPurchased);
     }
 
-    private static ProductDetailViewModel MapToDetail(Product product, IReadOnlyList<ProductReviewViewModel> reviews)
+    private static ProductDetailViewModel MapToDetail(
+        Product product,
+        IReadOnlyList<ProductReviewViewModel> reviews,
+        int? reviewableOrderId,
+        ProductFeedbackSubmitViewModel? editForm,
+        bool isLoggedIn,
+        bool hasPurchased)
     {
         var colors = product.ProductVariants
             .Select(v => v.Color)
@@ -68,10 +84,38 @@ public class ProductService(
 
         var sizes = product.ProductVariants
             .Select(v => v.Size)
+            .Where(size => !string.IsNullOrWhiteSpace(size))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(size => Array.IndexOf(DefaultSizeOrder, size) is var index and >= 0 ? index : int.MaxValue)
             .ThenBy(size => size)
             .ToList();
+
+        var variants = product.ProductVariants
+            .Where(v => !string.IsNullOrWhiteSpace(v.Size) && !string.IsNullOrWhiteSpace(v.Color))
+            .Select(v => new ProductVariantAvailabilityViewModel
+            {
+                Size = v.Size,
+                Color = v.Color,
+                StockQuantity = v.StockQuantity
+            })
+            .ToList();
+
+        ProductFeedbackSubmitViewModel? reviewForm = null;
+        if (reviewableOrderId.HasValue)
+        {
+            reviewForm = new ProductFeedbackSubmitViewModel
+            {
+                OrderId = reviewableOrderId.Value,
+                ProductId = product.ProductID,
+                ProductName = product.ProductName,
+                OrderNumber = $"#{reviewableOrderId.Value}",
+                ReturnUrl = $"/Products/Detail/{product.ProductID}#reviews"
+            };
+        }
+        else if (editForm is not null)
+        {
+            reviewForm = editForm;
+        }
 
         return new ProductDetailViewModel
         {
@@ -81,10 +125,17 @@ public class ProductService(
             Description = product.Description ?? string.Empty,
             Images = ProductMapper.ToGallery(product),
             Colors = colors,
-            Sizes = sizes.Count > 0 ? sizes : DefaultSizeOrder,
+            Sizes = sizes,
+            Variants = variants,
             Reviews = reviews,
             ReviewCount = reviews.Count,
-            AverageRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0
+            AverageRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0,
+            IsLoggedIn = isLoggedIn,
+            HasPurchased = hasPurchased,
+            CanWriteReview = reviewableOrderId.HasValue,
+            CanEditReview = editForm is not null,
+            ReviewOrderId = reviewableOrderId,
+            ReviewForm = reviewForm
         };
     }
 

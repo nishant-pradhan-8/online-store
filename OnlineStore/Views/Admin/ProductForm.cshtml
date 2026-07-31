@@ -2,6 +2,7 @@
 @{
     var isEdit = Model.ProductId.HasValue;
     ViewData["Title"] = isEdit ? "Edit Product" : "Add Product";
+    var hasImages = Model.ExistingImages.Count > 0;
 }
 
 <div class="admin-page-header">
@@ -12,208 +13,257 @@
     <a asp-action="Products" class="admin-btn admin-btn--outline">← Back to Products</a>
 </div>
 
-<div class="admin-card">
-    <div class="admin-card__body admin-card__body--padded">
-        <form asp-action="@(isEdit ? "ProductEdit" : "ProductCreate")"
-              method="post"
-              enctype="multipart/form-data"
-              class="admin-form">
-            @Html.AntiForgeryToken()
-            @if (isEdit)
-            {
-                <input type="hidden" asp-for="ProductId" />
-            }
+<form asp-action="@(isEdit ? "ProductEdit" : "ProductCreate")"
+      method="post"
+      enctype="multipart/form-data"
+      class="admin-product-form">
+    @Html.AntiForgeryToken()
+    @if (isEdit)
+    {
+        <input type="hidden" asp-for="ProductId" />
+    }
 
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <div class="mb-3">
-                <label asp-for="ProductName" class="form-label"></label>
-                <input asp-for="ProductName" class="form-control" />
-                <span asp-validation-for="ProductName" class="text-danger small"></span>
+    <div class="admin-product-form__layout">
+        <section class="admin-card admin-product-form__panel" aria-labelledby="product-details-heading">
+            <div class="admin-card__header">
+                <h3 id="product-details-heading" class="admin-card__title">Details</h3>
             </div>
+            <div class="admin-card__body admin-card__body--padded">
+                <div class="admin-product-form__fields">
+                    <div class="admin-product-form__field">
+                        <label asp-for="ProductName" class="form-label form-label--required"></label>
+                        <input asp-for="ProductName" class="form-control" />
+                        <span asp-validation-for="ProductName" class="text-danger small"></span>
+                    </div>
 
-            <div class="mb-3">
-                <label asp-for="CategoryId" class="form-label"></label>
-                <select asp-for="CategoryId" class="form-select"
-                        asp-items="@(new SelectList(Model.Categories, nameof(AdminSelectOptionViewModel.Value), nameof(AdminSelectOptionViewModel.Label)))">
-                </select>
-                <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    <div class="admin-product-form__field">
+                        <label asp-for="Price" class="form-label form-label--required"></label>
+                        <input asp-for="Price" class="form-control" type="number" step="0.01" min="0.01" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+
+                    <div class="admin-product-form__field">
+                        <label asp-for="ParentCategoryId" class="form-label form-label--required"></label>
+                        <select asp-for="ParentCategoryId"
+                                id="product-parent-category"
+                                class="form-select"
+                                data-child-select="product-category">
+                            <option value="">Select parent</option>
+                            @foreach (var parent in Model.ParentCategories)
+                            {
+                                <option value="@parent.Value">@parent.Label</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ParentCategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="admin-product-form__field">
+                        <label asp-for="CategoryId" class="form-label form-label--required"></label>
+                        <select asp-for="CategoryId"
+                                id="product-category"
+                                class="form-select">
+                            <option value="">Select subcategory</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Value" data-parent="@category.ParentId">@category.Label</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="admin-product-form__field admin-product-form__field--full">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="admin-product-form__field admin-product-form__field--full form-check">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="mb-3">
-                <label asp-for="Description" class="form-label"></label>
-                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
-                <span asp-validation-for="Description" class="text-danger small"></span>
+        <section class="admin-card admin-product-form__panel" aria-labelledby="product-images-heading">
+            <div class="admin-card__header">
+                <h3 id="product-images-heading" class="admin-card__title">Images</h3>
             </div>
-
-            <div class="mb-3">
-                <label asp-for="Price" class="form-label"></label>
-                <input asp-for="Price" class="form-control" type="number" step="0.01" min="0.01" />
-                <span asp-validation-for="Price" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Product Images</label>
+            <div class="admin-card__body admin-card__body--padded">
                 <p class="admin-form__hint">
-                    Upload up to 8 images. The first image is used as the cover photo.
-                    Leave color as “Shared” for the normal gallery, or pick a color that matches a product variant
-                    (same name as the storefront swatches). JPG, PNG, WEBP, or GIF.
+                    Up to 8 images. The first image is the cover. Color tags are optional — use Shared when a photo is not color-specific.
                 </p>
 
-                <div id="product-image-grid"
-                     class="admin-image-grid"
-                     aria-label="Product images"
-                     @(Model.ExistingImages.Count == 0 ? "hidden" : null)>
-                    @foreach (var image in Model.ExistingImages)
-                    {
-                        <div class="admin-image-card">
-                            <img src="@image.ImageUrl" alt="Product image @image.SortOrder" width="120" height="150" />
-                            @if (image.IsPrimary)
-                            {
-                                <span class="admin-image-card__badge">Cover</span>
-                            }
-                            <div class="admin-image-card__meta">
-                                <label class="admin-image-card__color-label" for="image-color-@image.ProductImageId">Color</label>
-                                <select id="image-color-@image.ProductImageId"
-                                        name="ImageColors[@image.ProductImageId]"
-                                        class="form-select form-select-sm admin-image-card__color">
+                <div class="admin-media">
+                    <div class="admin-media__upload">
+                        <div class="admin-media__dropzone" id="product-image-dropzone">
+                            <label class="admin-media__dropzone-hit" for="product-new-images">
+                                <span class="admin-media__dropzone-icon" aria-hidden="true">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <path d="M12 5v14M5 12h14" />
+                                    </svg>
+                                </span>
+                                <span class="admin-media__dropzone-title">Drop images here or browse</span>
+                                <span class="admin-media__dropzone-hint">JPG, PNG, WEBP, or GIF · up to 8 total</span>
+                            </label>
+                            <div class="admin-media__dropzone-bar">
+                                <label class="admin-media__dropzone-bar-label" asp-for="NewImageColor">Tag new uploads</label>
+                                <select asp-for="NewImageColor" class="form-select form-select-sm admin-media__dropzone-select">
                                     <option value="">Shared gallery</option>
                                     @foreach (var color in Model.AvailableColors)
                                     {
-                                        if (string.Equals(image.Color, color, StringComparison.OrdinalIgnoreCase))
-                                        {
-                                            <option value="@color" selected>@color</option>
-                                        }
-                                        else
-                                        {
-                                            <option value="@color">@color</option>
-                                        }
+                                        <option value="@color">@color</option>
                                     }
                                 </select>
-                                <label class="admin-image-card__remove">
-                                    <input type="checkbox" name="RemoveImageIds" value="@image.ProductImageId" />
-                                    Remove
-                                </label>
                             </div>
                         </div>
-                    }
-                </div>
+                        <input asp-for="NewImages"
+                               id="product-new-images"
+                               class="visually-hidden"
+                               type="file"
+                               accept="image/jpeg,image/png,image/webp,image/gif"
+                               multiple
+                               data-preview-target="product-image-grid" />
+                        <span asp-validation-for="NewImages" class="text-danger small"></span>
+                    </div>
 
-                <div class="mb-2">
-                    <label asp-for="NewImageColor" class="form-label"></label>
-                    <select asp-for="NewImageColor" class="form-select">
-                        <option value="">Shared gallery</option>
-                        @foreach (var color in Model.AvailableColors)
+                    <div id="product-image-grid"
+                         class="admin-media__grid"
+                         aria-label="Product images"
+                         @(hasImages ? null : "hidden")>
+                        @foreach (var image in Model.ExistingImages)
                         {
-                            <option value="@color">@color</option>
+                            <article class="admin-media-card">
+                                <div class="admin-media-card__preview">
+                                    <img src="@image.ImageUrl" alt="Product image @image.SortOrder" width="160" height="200" />
+                                    @if (image.IsPrimary)
+                                    {
+                                        <span class="admin-media-card__badge">Cover</span>
+                                    }
+                                </div>
+                                <div class="admin-media-card__body">
+                                    <label class="admin-media-card__label" for="image-color-@image.ProductImageId">Color tag</label>
+                                    <select id="image-color-@image.ProductImageId"
+                                            name="ImageColors[@image.ProductImageId]"
+                                            class="form-select form-select-sm">
+                                        <option value="">Shared</option>
+                                        @foreach (var color in Model.AvailableColors)
+                                        {
+                                            if (string.Equals(image.Color, color, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <option value="@color" selected>@color</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@color">@color</option>
+                                            }
+                                        }
+                                    </select>
+                                    <label class="admin-media-card__remove">
+                                        <input type="checkbox" name="RemoveImageIds" value="@image.ProductImageId" />
+                                        <span>Remove</span>
+                                    </label>
+                                </div>
+                            </article>
                         }
-                    </select>
-                    <p class="admin-form__hint">Applies to all images you upload below in this save.</p>
+                    </div>
                 </div>
-
-                <input asp-for="NewImages"
-                       id="product-new-images"
-                       class="form-control"
-                       type="file"
-                       accept="image/jpeg,image/png,image/webp,image/gif"
-                       multiple
-                       data-preview-target="product-image-grid" />
-                <span asp-validation-for="NewImages" class="text-danger small"></span>
             </div>
-
-            <div class="mb-3">
-                <label class="form-label">Variants (Size / Color / Stock)</label>
-                <p class="admin-form__hint">
-                    At least one variant is required so customers can add the product to cart.
-                    Leave SKU blank to auto-generate. Variants on past orders cannot be deleted — set stock to 0 instead.
-                </p>
-
-                <div class="admin-variant-table-wrap">
-                    <table class="admin-variant-table" id="product-variant-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Size</th>
-                                <th scope="col">Color</th>
-                                <th scope="col">Stock</th>
-                                <th scope="col">SKU</th>
-                                <th scope="col">Remove</th>
-                            </tr>
-                        </thead>
-                        <tbody id="product-variant-body"
-                               data-next-index="@Model.Variants.Count"
-                               data-sizes="@string.Join(",", Model.AvailableSizes)"
-                               data-colors="@string.Join(",", Model.AvailableColors)">
-                            @for (var i = 0; i < Model.Variants.Count; i++)
-                            {
-                                <tr class="admin-variant-row">
-                                    <td>
-                                        <input type="hidden" name="Variants[@i].VariantId" value="@Model.Variants[i].VariantId" />
-                                        <select name="Variants[@i].Size" class="form-select form-select-sm">
-                                            @foreach (var size in Model.AvailableSizes)
-                                            {
-                                                if (string.Equals(Model.Variants[i].Size, size, StringComparison.OrdinalIgnoreCase))
-                                                {
-                                                    <option value="@size" selected>@size</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@size">@size</option>
-                                                }
-                                            }
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select name="Variants[@i].Color" class="form-select form-select-sm">
-                                            @foreach (var color in Model.AvailableColors)
-                                            {
-                                                if (string.Equals(Model.Variants[i].Color, color, StringComparison.OrdinalIgnoreCase))
-                                                {
-                                                    <option value="@color" selected>@color</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@color">@color</option>
-                                                }
-                                            }
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input name="Variants[@i].StockQuantity"
-                                               class="form-control form-control-sm"
-                                               type="number"
-                                               min="0"
-                                               value="@Model.Variants[i].StockQuantity" />
-                                    </td>
-                                    <td>
-                                        <input name="Variants[@i].SKU"
-                                               class="form-control form-control-sm"
-                                               value="@Model.Variants[i].SKU"
-                                               placeholder="Auto" />
-                                    </td>
-                                    <td class="admin-variant-table__remove">
-                                        <input type="checkbox" name="Variants[@i].Remove" value="true" />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-
-                <button type="button" class="admin-btn admin-btn--outline" id="product-variant-add">+ Add variant</button>
-            </div>
-
-            <div class="mb-3 form-check">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label"></label>
-            </div>
-
-            <div class="admin-form__actions">
-                <button type="submit" class="admin-btn admin-btn--primary">@(isEdit ? "Save Changes" : "Create Product")</button>
-                <a asp-action="Products" class="admin-btn admin-btn--outline">Cancel</a>
-            </div>
-        </form>
+        </section>
     </div>
-</div>
+
+    <section class="admin-card admin-product-form__panel" aria-labelledby="product-variants-heading">
+        <div class="admin-card__header">
+            <h3 id="product-variants-heading" class="admin-card__title">Variants</h3>
+        </div>
+        <div class="admin-card__body admin-card__body--padded">
+            <p class="admin-form__hint">
+                At least one size/color/stock row is required for cart. Leave SKU blank to auto-generate.
+                Variants on past orders cannot be deleted — set stock to 0 instead.
+            </p>
+
+            <div class="admin-variant-table-wrap">
+                <table class="admin-variant-table" id="product-variant-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Size <span class="form-label__required" aria-hidden="true">*</span></th>
+                            <th scope="col">Color <span class="form-label__required" aria-hidden="true">*</span></th>
+                            <th scope="col">Stock <span class="form-label__required" aria-hidden="true">*</span></th>
+                            <th scope="col">SKU</th>
+                            <th scope="col">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-variant-body"
+                           data-next-index="@Model.Variants.Count"
+                           data-sizes="@string.Join(",", Model.AvailableSizes)"
+                           data-colors="@string.Join(",", Model.AvailableColors)">
+                        @for (var i = 0; i < Model.Variants.Count; i++)
+                        {
+                            <tr class="admin-variant-row">
+                                <td>
+                                    <input type="hidden" name="Variants[@i].VariantId" value="@Model.Variants[i].VariantId" />
+                                    <select name="Variants[@i].Size" class="form-select form-select-sm">
+                                        @foreach (var size in Model.AvailableSizes)
+                                        {
+                                            if (string.Equals(Model.Variants[i].Size, size, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <option value="@size" selected>@size</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@size">@size</option>
+                                            }
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="Variants[@i].Color" class="form-select form-select-sm">
+                                        @foreach (var color in Model.AvailableColors)
+                                        {
+                                            if (string.Equals(Model.Variants[i].Color, color, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <option value="@color" selected>@color</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@color">@color</option>
+                                            }
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input name="Variants[@i].StockQuantity"
+                                           class="form-control form-control-sm"
+                                           type="number"
+                                           min="0"
+                                           value="@Model.Variants[i].StockQuantity" />
+                                </td>
+                                <td>
+                                    <input name="Variants[@i].SKU"
+                                           class="form-control form-control-sm"
+                                           value="@Model.Variants[i].SKU"
+                                           placeholder="Auto" />
+                                </td>
+                                <td class="admin-variant-table__remove">
+                                    <input type="checkbox" name="Variants[@i].Remove" value="true" aria-label="Remove variant" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="button" class="admin-btn admin-btn--outline" id="product-variant-add">+ Add variant</button>
+        </div>
+    </section>
+
+    <div class="admin-product-form__actions">
+        <button type="submit" class="admin-btn admin-btn--primary">@(isEdit ? "Save Changes" : "Create Product")</button>
+        <a asp-action="Products" class="admin-btn admin-btn--outline">Cancel</a>
+    </div>
+</form>
 
 @section Scripts {
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }

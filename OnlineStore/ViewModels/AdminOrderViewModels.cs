@@ -2,10 +2,14 @@ namespace OnlineStore.ViewModels;
 
 public class AdminOrderListViewModel
 {
-    public string ActiveStatus { get; set; } = "Pending";
-    public IReadOnlyList<string> StatusTabs { get; init; } = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+    public string ActiveStatus { get; set; } = "All";
+    public string Search { get; init; } = string.Empty;
+    public IReadOnlyList<string> StatusTabs { get; init; } = ["All", "Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+    public IReadOnlyList<string> StatusOptions { get; init; } = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
     public IReadOnlyList<AdminOrderRowViewModel> Orders { get; init; } = [];
-    public IReadOnlyList<AdminSelectOptionViewModel> StatusOptions { get; init; } = [];
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(Search);
+    public bool IsAllTab => string.Equals(ActiveStatus, "All", StringComparison.OrdinalIgnoreCase);
 }
 
 public class AdminOrderRowViewModel

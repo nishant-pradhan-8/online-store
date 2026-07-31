@@ -28,6 +28,13 @@
     });
 }
 
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-header__title">Dashboard</h1>
+        <p class="admin-page-header__subtitle">Store overview and recent activity.</p>
+    </div>
+</div>
+
 <div class="admin-stat-grid admin-stat-grid--six">
     <div class="admin-stat-card">
         <p class="admin-stat-card__label">Total Revenue</p>
@@ -107,9 +114,8 @@
     </div>
 </div>
 
-<div class="admin-card mt-4">
-    <div class="admin-card__header">
-        <h2 class="admin-card__title">Recent Orders</h2>
+<div class="admin-card admin-card--table mt-4">
+    <div class="admin-card__toolbar">
         <a asp-action="Orders" asp-route-status="Pending" class="admin-btn admin-btn--outline admin-btn--sm">View All</a>
     </div>
     <div class="admin-card__body">

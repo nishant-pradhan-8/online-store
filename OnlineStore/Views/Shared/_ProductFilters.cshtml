@@ -16,19 +16,26 @@
 
     <div class="filter-group filter-group--size">
         <h3 class="filter-group__heading">Size</h3>
-        <div class="filter-size" role="group" aria-label="Filter by size">
-            @foreach (var size in new[] { "XS", "S", "M", "L", "XL", "2X" })
-            {
-                <label class="filter-size__btn@(Model.Filters.IsSizeSelected(size) ? " is-active" : "")">
-                    <input type="checkbox"
-                           class="sr-only filter-input"
-                           name="size"
-                           value="@size"
-                           @(Model.Filters.IsSizeSelected(size) ? "checked" : null) />
-                    @size
-                </label>
-            }
-        </div>
+        @if (Model.AvailableSizes.Count > 0)
+        {
+            <div class="filter-size" role="group" aria-label="Filter by size">
+                @foreach (var size in Model.AvailableSizes)
+                {
+                    <label class="filter-size__btn@(Model.Filters.IsSizeSelected(size) ? " is-active" : "")">
+                        <input type="checkbox"
+                               class="sr-only filter-input"
+                               name="size"
+                               value="@size"
+                               @(Model.Filters.IsSizeSelected(size) ? "checked" : null) />
+                        @size
+                    </label>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="filter-category__empty">No sizes available.</p>
+        }
     </div>
 
     <div class="filter-group filter-group--accordion@(Model.Filters.Availability.Count > 0 ? " is-open" : "")">

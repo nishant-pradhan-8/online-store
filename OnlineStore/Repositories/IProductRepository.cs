@@ -15,7 +15,11 @@ public interface IProductRepository
     Task<Product?> GetActiveProductByIdAsync(int productId);
     Task<IReadOnlyList<Product>> GetActiveProductsByIdsAsync(IReadOnlyList<int> productIds);
     Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync();
-    Task<IReadOnlyList<Product>> GetAllForAdminAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> GetDistinctActiveSizesAsync();
+    Task<IReadOnlyList<Product>> GetAllForAdminAsync(
+        string? search = null,
+        string? status = null,
+        CancellationToken cancellationToken = default);
     Task<Product?> GetByIdForAdminAsync(int productId, CancellationToken cancellationToken = default);
     Task<Product> CreateAsync(Product product, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(Product product, CancellationToken cancellationToken = default);

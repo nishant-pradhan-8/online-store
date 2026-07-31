@@ -8,7 +8,11 @@ public interface IUserRepository
     Task<User?> GetByIdAsync(int userId);
     Task<bool> EmailExistsAsync(string email);
     Task<User> CreateAsync(User user);
-    Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<User>> GetAllAsync(
+        string? search = null,
+        string? role = null,
+        string? status = null,
+        CancellationToken cancellationToken = default);
     Task<User?> GetByIdForAdminAsync(int userId, CancellationToken cancellationToken = default);
     Task<bool> EmailExistsForOtherUserAsync(int userId, string email, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(User user, CancellationToken cancellationToken = default);

@@ -25,20 +25,10 @@
                     <p class="order-card__item-variant">@item.ColorName · Size @item.Size · Qty @item.Quantity</p>
                     @if (Model.Status != "Cancelled")
                     {
-                        <a asp-controller="Feedback"
-                           asp-action="Submit"
-                           asp-route-orderId="@Model.OrderId"
-                           asp-route-productId="@item.ProductId"
-                           class="order-card__review-link">
-                            Write a Review
-                        </a>
-                    }
-                    @if (Model.Status != "Cancelled")
-                    {
-                        <a asp-controller="Feedback"
-                           asp-action="Submit"
-                           asp-route-orderId="@Model.OrderId"
-                           asp-route-productId="@item.ProductId"
+                        <a asp-controller="Products"
+                           asp-action="Detail"
+                           asp-route-id="@item.ProductId"
+                           asp-fragment="reviews"
                            class="order-card__review-link">
                             Write a Review
                         </a>

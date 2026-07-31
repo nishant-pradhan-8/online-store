@@ -26,11 +26,37 @@ public class UserRepository(OnlineStoreDbContext context) : IUserRepository
         return user;
     }
 
-    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await context.Users
-            .AsNoTracking()
+    public async Task<IReadOnlyList<User>> GetAllAsync(
+        string? search = null,
+        string? role = null,
+        string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Users.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(u =>
+                u.FullName.Contains(term) ||
+                u.Email.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(role) &&
+            Enum.TryParse<UserRole>(role, ignoreCase: true, out var parsedRole))
+        {
+            query = query.Where(u => u.Role == parsedRole);
+        }
+
+        if (string.Equals(status, "active", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(u => u.IsActive);
+        else if (string.Equals(status, "inactive", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(u => !u.IsActive);
+
+        return await query
             .OrderByDescending(u => u.CreatedAt)
             .ToListAsync(cancellationToken);
+    }
 
     public Task<User?> GetByIdForAdminAsync(int userId, CancellationToken cancellationToken = default) =>
         context.Users

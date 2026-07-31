@@ -72,7 +72,8 @@ public class CategoryRepository(OnlineStoreDbContext context) : ICategoryReposit
             .Select(c => new AdminSelectOptionViewModel
             {
                 Value = c.CategoryID,
-                Label = c.ParentCategory!.CategoryName + " → " + c.CategoryName
+                Label = c.CategoryName,
+                ParentId = c.ParentCategoryID
             })
             .ToListAsync(cancellationToken);
 

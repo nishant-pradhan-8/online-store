@@ -1,1 +1,1 @@
-SELECT * FROM ProductVariants;
+SELECT * FROM GeneralFeedback;

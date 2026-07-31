@@ -13,7 +13,10 @@ public interface IOrderRepository
     Task<IReadOnlyList<(string ProductName, int QuantitySold)>> GetTopProductsByQuantityAsync(int count, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<(string CategoryName, decimal Revenue)>> GetRevenueByTopLevelCategoryAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetRecentOrdersAsync(int count, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(string status, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Order>> GetOrdersByStatusAsync(
+        string? status,
+        string? search = null,
+        CancellationToken cancellationToken = default);
     Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default);
     Task<Order?> GetByIdForUserAsync(int orderId, int userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);

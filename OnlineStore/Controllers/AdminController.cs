@@ -16,9 +16,9 @@ public class AdminController(IAdminService adminService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Users(CancellationToken cancellationToken)
+    public async Task<IActionResult> Users(string? q, string? role, string? status, CancellationToken cancellationToken)
     {
-        return View(await adminService.GetUsersAsync(cancellationToken));
+        return View(await adminService.GetUsersAsync(q, role, status, cancellationToken));
     }
 
     [HttpGet]
@@ -63,9 +63,9 @@ public class AdminController(IAdminService adminService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Products(CancellationToken cancellationToken)
+    public async Task<IActionResult> Products(string? q, string? status, CancellationToken cancellationToken)
     {
-        return View(await adminService.GetProductsAsync(cancellationToken));
+        return View(await adminService.GetProductsAsync(q, status, cancellationToken));
     }
 
     [HttpGet]
@@ -172,6 +172,7 @@ public class AdminController(IAdminService adminService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(10_000_000)]
     public async Task<IActionResult> CategoryCreate(AdminCategoryFormViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -194,11 +195,12 @@ public class AdminController(IAdminService adminService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(10_000_000)]
     public async Task<IActionResult> CategoryEdit(AdminCategoryFormViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
-            model.ParentCategories = (await adminService.GetCategoryFormAsync(model.CategoryId, cancellationToken))!.ParentCategories;
+            await PopulateCategoryFormLookupsAsync(model, cancellationToken);
             return View("CategoryForm", model);
         }
 
@@ -206,7 +208,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
-            model.ParentCategories = (await adminService.GetCategoryFormAsync(model.CategoryId, cancellationToken))!.ParentCategories;
+            await PopulateCategoryFormLookupsAsync(model, cancellationToken);
             return View("CategoryForm", model);
         }
 
@@ -225,24 +227,30 @@ public class AdminController(IAdminService adminService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Orders(string? status, CancellationToken cancellationToken)
+    public async Task<IActionResult> Orders(string? status, string? q, CancellationToken cancellationToken)
     {
-        return View(await adminService.GetOrdersAsync(status, cancellationToken));
+        return View(await adminService.GetOrdersAsync(status, q, cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Payments(string? q, string? status, string? method, CancellationToken cancellationToken)
+    {
+        return View(await adminService.GetPaymentsAsync(q, status, method, cancellationToken));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int orderId, string status, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus(int orderId, string status, string? returnStatus, string? q, CancellationToken cancellationToken)
     {
         var result = await adminService.UpdateOrderStatusAsync(orderId, status, cancellationToken);
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
-            return RedirectToAction(nameof(Orders));
+            return RedirectToAction(nameof(Orders), new { status = returnStatus, q });
         }
 
         TempData["SuccessMessage"] = $"Order #{orderId} status updated to {status}.";
-        return RedirectToAction(nameof(Orders), new { status });
+        return RedirectToAction(nameof(Orders), new { status = returnStatus ?? status, q });
     }
 
     private async Task PopulateProductFormLookupsAsync(
@@ -251,11 +259,29 @@ public class AdminController(IAdminService adminService) : Controller
         CancellationToken cancellationToken)
     {
         var form = await adminService.GetProductFormAsync(productId, cancellationToken);
+        model.ParentCategories = form?.ParentCategories ?? [];
         model.Categories = form?.Categories ?? [];
         model.ExistingImages = form?.ExistingImages ?? [];
         model.AvailableColors = form?.AvailableColors ?? ColorHelper.KnownColorNames;
         model.AvailableSizes = form?.AvailableSizes ?? ["XS", "S", "M", "L", "XL", "2X"];
+        if (model.ParentCategoryId == 0 && model.CategoryId != 0)
+        {
+            var match = model.Categories.FirstOrDefault(c => c.Value == model.CategoryId);
+            if (match?.ParentId is int parentId)
+                model.ParentCategoryId = parentId;
+        }
+
         if (model.Variants.Count == 0 && form?.Variants is { Count: > 0 })
             model.Variants = form.Variants.ToList();
+    }
+
+    private async Task PopulateCategoryFormLookupsAsync(
+        AdminCategoryFormViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var form = await adminService.GetCategoryFormAsync(model.CategoryId, cancellationToken);
+        model.ParentCategories = form?.ParentCategories ?? [];
+        if (string.IsNullOrWhiteSpace(model.ExistingImageUrl))
+            model.ExistingImageUrl = form?.ExistingImageUrl;
     }
 }

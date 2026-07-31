@@ -65,6 +65,14 @@
                     </svg>
                     Orders
                 </a>
+                <a asp-controller="Admin" asp-action="Payments"
+                   class="admin-sidebar__link @(currentAction == "Payments" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <path d="M2 10h20" />
+                    </svg>
+                    Payments
+                </a>
             </nav>
 
             <div class="admin-sidebar__footer">
@@ -82,7 +90,6 @@
                     <button type="button" class="admin-menu-btn" id="admin-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="admin-sidebar">
                         <span></span><span></span><span></span>
                     </button>
-                    <h1 class="admin-topbar__title">@ViewData["Title"]</h1>
                 </div>
                 <p class="admin-topbar__user mb-0">
                     Signed in as <strong>@(SessionHelper.GetFullName(Context) ?? "Admin")</strong>

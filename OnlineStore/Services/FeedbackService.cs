@@ -32,7 +32,8 @@ public class FeedbackService(
             OrderId = orderId,
             ProductId = productId,
             ProductName = product.ProductName,
-            OrderNumber = $"#{orderId}"
+            OrderNumber = $"#{orderId}",
+            ReturnUrl = $"/Products/Detail/{productId}#reviews"
         }, null);
     }
 
@@ -56,6 +57,42 @@ public class FeedbackService(
         }, cancellationToken);
 
         return (true, model.ProductId, null);
+    }
+
+    public async Task<(bool Success, int? ProductId, string? ErrorMessage)> UpdateProductFeedbackAsync(
+        int userId,
+        ProductFeedbackSubmitViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!model.FeedbackId.HasValue)
+            return (false, null, "Review not found.");
+
+        var feedback = await feedbackRepository.GetByIdForUserAsync(model.FeedbackId.Value, userId, cancellationToken);
+        if (feedback is null)
+            return (false, null, "You can only edit your own reviews.");
+
+        if (model.Rating is < 1 or > 5)
+            return (false, feedback.ProductID, "Please select a rating between 1 and 5.");
+
+        feedback.Rating = model.Rating;
+        feedback.Comment = string.IsNullOrWhiteSpace(model.Comment) ? null : model.Comment.Trim();
+        await feedbackRepository.UpdateAsync(feedback, cancellationToken);
+
+        return (true, feedback.ProductID, null);
+    }
+
+    public async Task<(bool Success, int? ProductId, string? ErrorMessage)> DeleteProductFeedbackAsync(
+        int userId,
+        int feedbackId,
+        CancellationToken cancellationToken = default)
+    {
+        var feedback = await feedbackRepository.GetByIdForUserAsync(feedbackId, userId, cancellationToken);
+        if (feedback is null)
+            return (false, null, "You can only delete your own reviews.");
+
+        var productId = feedback.ProductID;
+        await feedbackRepository.DeleteAsync(feedback, cancellationToken);
+        return (true, productId, null);
     }
 
     public async Task<(bool Success, string? ErrorMessage)> SubmitGeneralFeedbackAsync(
@@ -102,16 +139,57 @@ public class FeedbackService(
 
     public async Task<IReadOnlyList<ProductReviewViewModel>> GetProductReviewsAsync(
         int productId,
+        int? currentUserId = null,
         CancellationToken cancellationToken = default)
     {
         var reviews = await feedbackRepository.GetByProductIdAsync(productId, cancellationToken);
         return reviews.Select(f => new ProductReviewViewModel
         {
+            FeedbackId = f.FeedbackID,
+            UserId = f.UserID,
+            IsOwnReview = currentUserId.HasValue && f.UserID == currentUserId.Value,
             ReviewerName = f.User.FullName,
             Rating = f.Rating,
             Comment = f.Comment,
             CreatedAtDisplay = f.CreatedAt.ToLocalTime().ToString("MMMM d, yyyy")
         }).ToList();
+    }
+
+    public Task<int?> GetReviewableOrderIdAsync(
+        int userId,
+        int productId,
+        CancellationToken cancellationToken = default) =>
+        feedbackRepository.GetLatestReviewableOrderIdAsync(userId, productId, cancellationToken);
+
+    public Task<bool> HasPurchasedProductAsync(
+        int userId,
+        int productId,
+        CancellationToken cancellationToken = default) =>
+        feedbackRepository.UserPurchasedProductAsync(userId, productId, cancellationToken);
+
+    public async Task<ProductFeedbackSubmitViewModel?> GetEditFormAsync(
+        int userId,
+        int productId,
+        CancellationToken cancellationToken = default)
+    {
+        var feedback = await feedbackRepository.GetLatestByUserAndProductAsync(userId, productId, cancellationToken);
+        if (feedback is null)
+            return null;
+
+        var product = await productRepository.GetActiveProductByIdAsync(productId)
+            ?? await productRepository.GetByIdForAdminAsync(productId, cancellationToken);
+
+        return new ProductFeedbackSubmitViewModel
+        {
+            FeedbackId = feedback.FeedbackID,
+            OrderId = feedback.OrderID,
+            ProductId = productId,
+            ProductName = product?.ProductName ?? string.Empty,
+            OrderNumber = $"#{feedback.OrderID}",
+            Rating = feedback.Rating,
+            Comment = feedback.Comment,
+            ReturnUrl = $"/Products/Detail/{productId}#reviews"
+        };
     }
 
     private async Task<(bool Success, string? ErrorMessage)> ValidateEligibilityAsync(
