@@ -12,6 +12,23 @@ public class HomeController(IHomeService homeService) : Controller
         return View(await homeService.GetIndexViewModelAsync());
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Newsletter(NewsletterSignupViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault() ?? "Please enter a valid email address.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["SuccessMessage"] = "Thanks for subscribing — welcome to the XIV QR list.";
+        return RedirectToAction(nameof(Index));
+    }
+
     public IActionResult Privacy()
     {
         return View();

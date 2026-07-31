@@ -25,16 +25,14 @@ public class Order
     public string ShippingAddress { get; set; } = string.Empty;
 
     [Required]
-    [MaxLength(50)]
-    public string PaymentMethod { get; set; } = string.Empty;
-
-    [Required]
     public DateTime OrderDate { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 
     [ForeignKey(nameof(UserID))]
     public virtual User User { get; set; } = null!;
+
+    public virtual Payment? Payment { get; set; }
 
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 

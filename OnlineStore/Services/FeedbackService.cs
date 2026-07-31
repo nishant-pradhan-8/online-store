@@ -62,6 +62,14 @@ public class FeedbackService(
         GeneralFeedbackViewModel model,
         CancellationToken cancellationToken = default)
     {
+        await feedbackRepository.CreateGeneralAsync(new GeneralFeedback
+        {
+            Name = model.Name.Trim(),
+            Email = model.Email.Trim(),
+            Message = model.Message.Trim(),
+            CreatedAt = DateTime.UtcNow
+        }, cancellationToken);
+
         var adminEmail = configuration["Smtp:AdminEmail"]
             ?? configuration["Smtp:From"]
             ?? "admin@xivqr.com";
@@ -82,16 +90,12 @@ public class FeedbackService(
             """,
             cancellationToken);
 
-        if (!sent && string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))
-        {
-            logger.LogInformation(
-                "General feedback from {Email} accepted without SMTP delivery.",
-                model.Email);
-            return (true, null);
-        }
-
         if (!sent)
-            return (false, "Unable to send your feedback right now. Please try again later.");
+        {
+            logger.LogWarning(
+                "General feedback from {Email} was saved but email notification was not sent.",
+                model.Email);
+        }
 
         return (true, null);
     }

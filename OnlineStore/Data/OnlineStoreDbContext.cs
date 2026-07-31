@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OnlineStore.Helpers;
 using OnlineStore.Models;
 
 namespace OnlineStore.Data;
@@ -18,7 +19,9 @@ public class OnlineStoreDbContext : DbContext
     public DbSet<Cart> CartItems => Set<Cart>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<GeneralFeedback> GeneralFeedbacks => Set<GeneralFeedback>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +51,28 @@ public class OnlineStoreDbContext : DbContext
             .WithMany(p => p.ProductImages)
             .HasForeignKey(pi => pi.ProductID)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Payment>()
+            .HasOne(p => p.Order)
+            .WithOne(o => o.Payment)
+            .HasForeignKey<Payment>(p => p.OrderID)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Payment>()
+            .HasIndex(p => p.OrderID)
+            .IsUnique();
+
+        modelBuilder.Entity<Payment>()
+            .Property(p => p.PaymentMethod)
+            .HasConversion(
+                v => PaymentMethodHelper.ToDisplay(v),
+                v => PaymentMethodHelper.ParseOrDefault(v))
+            .HasMaxLength(40);
+
+        modelBuilder.Entity<Payment>()
+            .Property(p => p.PaymentStatus)
+            .HasConversion<string>()
+            .HasMaxLength(20);
 
         // SQL Server rejects multiple cascade paths to the same table.
         // Feedback is reachable from User via Orders and directly — use Restrict on those FKs.

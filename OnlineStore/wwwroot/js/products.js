@@ -53,24 +53,44 @@ const initFilterForm = () => {
 
   let searchTimer = null;
 
-  const submitForm = () => {
-    form.requestSubmit();
+  const submitFilters = () => {
+    const params = new URLSearchParams();
+
+    document.querySelectorAll('.filter-input').forEach((input) => {
+      if (!(input instanceof HTMLInputElement) || !input.name) return;
+
+      if (input.type === 'checkbox') {
+        if (input.checked) params.append(input.name, input.value);
+        return;
+      }
+
+      const value = input.value.trim();
+      if (value) params.append(input.name, value);
+    });
+
+    const query = params.toString();
+    window.location.assign(query ? `${form.action}?${query}` : form.action);
   };
 
-  form.querySelectorAll('.filter-input').forEach((input) => {
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitFilters();
+  });
+
+  document.querySelectorAll('.filter-input').forEach((input) => {
     if (!(input instanceof HTMLInputElement)) return;
 
     if (input.type === 'search') {
       input.addEventListener('input', () => {
         window.clearTimeout(searchTimer);
-        searchTimer = window.setTimeout(submitForm, 400);
+        searchTimer = window.setTimeout(submitFilters, 400);
       });
 
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
           window.clearTimeout(searchTimer);
-          submitForm();
+          submitFilters();
         }
       });
       return;
@@ -78,7 +98,7 @@ const initFilterForm = () => {
 
     input.addEventListener('change', () => {
       syncToggleVisualState(input);
-      submitForm();
+      submitFilters();
     });
   });
 };

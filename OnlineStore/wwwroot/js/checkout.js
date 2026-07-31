@@ -1,10 +1,3 @@
-const CARD_METHODS = new Set(['Credit Card', 'Debit Card']);
-
-const setHidden = (el, hidden) => {
-  if (!(el instanceof HTMLElement)) return;
-  el.hidden = hidden;
-};
-
 const syncPaymentSelection = () => {
   document.querySelectorAll('.checkout-payment-logo').forEach((label) => {
     if (!(label instanceof HTMLLabelElement)) return;
@@ -23,58 +16,14 @@ const syncPaymentPanels = () => {
   const method =
     selected instanceof HTMLInputElement ? selected.value : '';
 
-  const isCard = CARD_METHODS.has(method);
-  setHidden(document.getElementById('checkout-card-fields'), !isCard);
-  setHidden(
-    document.getElementById('checkout-paypal-note'),
-    method !== 'PayPal'
-  );
-  setHidden(
-    document.getElementById('checkout-cod-note'),
-    method !== 'Cash on Delivery'
-  );
+  const isCod = method === 'Cash on Delivery';
+  const codNote = document.getElementById('checkout-cod-note');
+  const walletNote = document.getElementById('checkout-wallet-note');
+
+  if (codNote instanceof HTMLElement) codNote.hidden = !isCod;
+  if (walletNote instanceof HTMLElement) walletNote.hidden = isCod;
 
   syncPaymentSelection();
-};
-
-const formatCardNumber = (value) => {
-  const digits = value.replace(/\D/g, '').slice(0, 19);
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-};
-
-const formatExpiry = (value) => {
-  const digits = value.replace(/\D/g, '').slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-};
-
-const initCardFormatting = () => {
-  const number = document.querySelector('[data-card-number]');
-  if (number instanceof HTMLInputElement) {
-    number.addEventListener('input', () => {
-      const start = number.selectionStart;
-      const before = number.value;
-      number.value = formatCardNumber(number.value);
-      if (typeof start === 'number') {
-        const delta = number.value.length - before.length;
-        number.setSelectionRange(start + delta, start + delta);
-      }
-    });
-  }
-
-  const expiry = document.querySelector('[data-card-expiry]');
-  if (expiry instanceof HTMLInputElement) {
-    expiry.addEventListener('input', () => {
-      expiry.value = formatExpiry(expiry.value);
-    });
-  }
-
-  const cvc = document.querySelector('[data-card-cvc]');
-  if (cvc instanceof HTMLInputElement) {
-    cvc.addEventListener('input', () => {
-      cvc.value = cvc.value.replace(/\D/g, '').slice(0, 4);
-    });
-  }
 };
 
 const initCheckout = () => {
@@ -85,7 +34,6 @@ const initCheckout = () => {
     input.addEventListener('change', syncPaymentPanels);
   });
 
-  initCardFormatting();
   syncPaymentPanels();
   scrollToFirstError();
 };

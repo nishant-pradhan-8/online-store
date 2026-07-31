@@ -48,11 +48,17 @@ public class OrderService(
 
         var allowedPayments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Credit Card", "Debit Card", "PayPal", "Cash on Delivery"
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery),
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.Esewa),
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.Khalti),
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps)
         };
 
-        if (!allowedPayments.Contains(model.PaymentMethod.Trim()))
+        if (!PaymentMethodHelper.TryParse(model.PaymentMethod, out var paymentMethod)
+            || !allowedPayments.Contains(PaymentMethodHelper.ToDisplay(paymentMethod)))
+        {
             return (false, null, "Please select a valid payment method.");
+        }
 
         foreach (var cartItem in cartItems)
         {
@@ -66,6 +72,8 @@ public class OrderService(
 
         var subtotal = cartItems.Sum(c => c.ProductVariant.Product.Price * c.Quantity);
         var total = subtotal + CartService.ShippingCost;
+        var now = DateTime.UtcNow;
+        var isCod = paymentMethod == PaymentMethodType.CashOnDelivery;
 
         var order = new Order
         {
@@ -73,14 +81,24 @@ public class OrderService(
             TotalAmount = total,
             Status = OrderStatusHelper.Pending,
             ShippingAddress = shippingAddress,
-            PaymentMethod = model.PaymentMethod.Trim(),
-            OrderDate = DateTime.UtcNow,
+            OrderDate = now,
             OrderItems = cartItems.Select(c => new OrderItem
             {
                 VariantID = c.VariantID,
                 Quantity = c.Quantity,
                 UnitPrice = c.ProductVariant.Product.Price
-            }).ToList()
+            }).ToList(),
+            Payment = new Payment
+            {
+                PaymentMethod = paymentMethod,
+                PaymentStatus = isCod ? PaymentStatus.Pending : PaymentStatus.Paid,
+                Amount = total,
+                TransactionRef = isCod
+                    ? null
+                    : $"DEMO-{Guid.NewGuid():N}".ToUpperInvariant()[..20],
+                PaidAt = isCod ? null : now,
+                CreatedAt = now
+            }
         };
 
         try
@@ -159,7 +177,7 @@ public class OrderService(
 
             Order Number: #{order.OrderID}
             Total: {ProductMapper.FormatPrice(order.TotalAmount)}
-            Payment: {order.PaymentMethod}
+            Payment: {PaymentMethodHelper.ToDisplay(order.Payment?.PaymentMethod ?? PaymentMethodType.CashOnDelivery)}
             Shipping Address: {order.ShippingAddress}
 
             You can track your order status anytime from your account.
@@ -178,7 +196,9 @@ public class OrderService(
             Status = order.Status,
             StatusDisplay = OrderStatusHelper.ToMemberLabel(order.Status),
             ShippingAddress = order.ShippingAddress,
-            PaymentMethod = order.PaymentMethod,
+            PaymentMethod = order.Payment is null
+                ? "—"
+                : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
             TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
             Items = order.OrderItems.Select(MapLineItem).ToList()
         };
@@ -193,7 +213,9 @@ public class OrderService(
             StatusDisplay = OrderStatusHelper.ToMemberLabel(order.Status),
             TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
             ItemCount = order.OrderItems.Sum(i => i.Quantity),
-            PaymentMethod = order.PaymentMethod,
+            PaymentMethod = order.Payment is null
+                ? "—"
+                : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
             Items = order.OrderItems.Select(MapLineItem).ToList()
         };
 

@@ -1,7 +1,6 @@
 @model CheckoutViewModel
 @{
     ViewData["Title"] = "Checkout";
-    var isCardPayment = Model.RequiresCardDetails;
 }
 
 @section Styles {
@@ -89,60 +88,16 @@
                     </div>
                     <span asp-validation-for="PaymentMethod" class="field-validation-error"></span>
 
-                    <div id="checkout-card-fields"
-                         class="checkout-card-fields"
-                         @(isCardPayment ? null : "hidden")>
-                        <div class="checkout-grid checkout-grid--2">
-                            <div class="checkout-field checkout-field--full">
-                                <label asp-for="CardName"></label>
-                                <input asp-for="CardName" class="checkout-input" autocomplete="cc-name" />
-                                <span asp-validation-for="CardName" class="field-validation-error"></span>
-                            </div>
-                            <div class="checkout-field checkout-field--full">
-                                <label asp-for="CardNumber"></label>
-                                <input asp-for="CardNumber"
-                                       class="checkout-input"
-                                       inputmode="numeric"
-                                       autocomplete="cc-number"
-                                       placeholder="ACCT-000035"
-                                       data-card-number />
-                                <span asp-validation-for="CardNumber" class="field-validation-error"></span>
-                            </div>
-                            <div class="checkout-field">
-                                <label asp-for="CardExpiry"></label>
-                                <input asp-for="CardExpiry"
-                                       class="checkout-input"
-                                       inputmode="numeric"
-                                       autocomplete="cc-exp"
-                                       placeholder="MM/YY"
-                                       data-card-expiry
-                                       maxlength="5" />
-                                <span asp-validation-for="CardExpiry" class="field-validation-error"></span>
-                            </div>
-                            <div class="checkout-field">
-                                <label asp-for="CardCvc"></label>
-                                <input asp-for="CardCvc"
-                                       class="checkout-input"
-                                       inputmode="numeric"
-                                       autocomplete="cc-csc"
-                                       placeholder="123"
-                                       data-card-cvc
-                                       maxlength="4" />
-                                <span asp-validation-for="CardCvc" class="field-validation-error"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="checkout-paypal-note"
-                         class="checkout-alt-payment"
-                         @(!string.Equals(Model.PaymentMethod, "PayPal", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
-                        <p>You will complete a simulated PayPal confirmation after placing the order. No PayPal account is contacted.</p>
-                    </div>
-
                     <div id="checkout-cod-note"
                          class="checkout-alt-payment"
                          @(!string.Equals(Model.PaymentMethod, "Cash on Delivery", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
                         <p>Pay with cash when your order arrives. Have the exact amount ready if possible.</p>
+                    </div>
+
+                    <div id="checkout-wallet-note"
+                         class="checkout-alt-payment"
+                         @(string.Equals(Model.PaymentMethod, "Cash on Delivery", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
+                        <p>You will complete a simulated wallet confirmation after placing the order. No real payment provider is contacted.</p>
                     </div>
                 </section>
 

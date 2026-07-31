@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
+using OnlineStore.Helpers;
+using OnlineStore.Models;
 
 namespace OnlineStore.ViewModels;
 
@@ -36,23 +37,7 @@ public class CheckoutViewModel : IValidatableObject
 
     [Required(ErrorMessage = "Payment method is required.")]
     [Display(Name = "Payment Method")]
-    public string PaymentMethod { get; set; } = "Credit Card";
-
-    [StringLength(100)]
-    [Display(Name = "Name on Card")]
-    public string? CardName { get; set; }
-
-    [StringLength(23)]
-    [Display(Name = "Card Number")]
-    public string? CardNumber { get; set; }
-
-    [StringLength(5)]
-    [Display(Name = "Expiry (MM/YY)")]
-    public string? CardExpiry { get; set; }
-
-    [StringLength(4)]
-    [Display(Name = "CVC")]
-    public string? CardCvc { get; set; }
+    public string PaymentMethod { get; set; } = PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery);
 
     /// <summary>Composed from structured shipping fields; persisted on the order.</summary>
     public string ShippingAddress { get; set; } = string.Empty;
@@ -69,37 +54,33 @@ public class CheckoutViewModel : IValidatableObject
     [
         new()
         {
-            Value = "Credit Card",
-            Label = "Credit Card",
-            LogoUrl = "/images/payment/visa.svg",
-            LogoAlt = "Visa"
-        },
-        new()
-        {
-            Value = "Debit Card",
-            Label = "Debit Card",
-            LogoUrl = "/images/payment/mastercard.svg",
-            LogoAlt = "Mastercard"
-        },
-        new()
-        {
-            Value = "PayPal",
-            Label = "PayPal",
-            LogoUrl = "/images/payment/paypal.svg",
-            LogoAlt = "PayPal"
-        },
-        new()
-        {
-            Value = "Cash on Delivery",
+            Value = PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery),
             Label = "Cash on Delivery",
             LogoUrl = "/images/payment/cod.svg",
             LogoAlt = "Cash on Delivery"
+        },
+        new()
+        {
+            Value = PaymentMethodHelper.ToDisplay(PaymentMethodType.Esewa),
+            Label = "Esewa",
+            LogoUrl = "/images/payment/esewa.svg",
+            LogoAlt = "Esewa"
+        },
+        new()
+        {
+            Value = PaymentMethodHelper.ToDisplay(PaymentMethodType.Khalti),
+            Label = "Khalti",
+            LogoUrl = "/images/payment/khalti.svg",
+            LogoAlt = "Khalti"
+        },
+        new()
+        {
+            Value = PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps),
+            Label = "Connect IPS",
+            LogoUrl = "/images/payment/connect-ips.svg",
+            LogoAlt = "Connect IPS"
         }
     ];
-
-    public bool RequiresCardDetails =>
-        string.Equals(PaymentMethod, "Credit Card", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(PaymentMethod, "Debit Card", StringComparison.OrdinalIgnoreCase);
 
     public string ComposeShippingAddress()
     {
@@ -116,28 +97,7 @@ public class CheckoutViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (RequiresCardDetails)
-        {
-            if (string.IsNullOrWhiteSpace(CardName))
-                yield return new ValidationResult("Name on card is required.", [nameof(CardName)]);
-
-            var digits = Regex.Replace(CardNumber ?? string.Empty, @"\D", "");
-            if (digits.Length is < 13 or > 19)
-                yield return new ValidationResult("Enter a valid card number (13–19 digits).", [nameof(CardNumber)]);
-
-            if (string.IsNullOrWhiteSpace(CardExpiry)
-                || !Regex.IsMatch(CardExpiry.Trim(), @"^(0[1-9]|1[0-2])\/\d{2}$"))
-            {
-                yield return new ValidationResult("Enter expiry as MM/YY.", [nameof(CardExpiry)]);
-            }
-
-            var cvc = Regex.Replace(CardCvc ?? string.Empty, @"\D", "");
-            if (cvc.Length is < 3 or > 4)
-                yield return new ValidationResult("Enter a valid CVC (3–4 digits).", [nameof(CardCvc)]);
-        }
-
-        if (!PaymentOptions.Any(o =>
-                string.Equals(o.Value, PaymentMethod, StringComparison.OrdinalIgnoreCase)))
+        if (!PaymentMethodHelper.TryParse(PaymentMethod, out _))
         {
             yield return new ValidationResult("Please select a valid payment method.", [nameof(PaymentMethod)]);
         }

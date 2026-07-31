@@ -1,6 +1,11 @@
 @model OnlineStore.ViewModels.ProductsIndexViewModel
 @{
     ViewData["Title"] = "Products";
+
+    var filterQueryKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "search", "size", "category", "price", "color", "availability"
+    };
 }
 
 @section Styles {
@@ -8,12 +13,13 @@
 }
 
 <div class="products-page">
-    <form method="get"
-          asp-controller="Products"
-          asp-action="Index"
-          class="products-page__layout"
-          id="products-filter-form">
-        @await Html.PartialAsync("_ProductFilters", Model)
+    <div class="products-page__layout">
+        <form method="get"
+              asp-controller="Products"
+              asp-action="Index"
+              id="products-filter-form">
+            @await Html.PartialAsync("_ProductFilters", Model)
+        </form>
 
         <div class="products-main">
             <nav class="products-breadcrumb" aria-label="Breadcrumb">
@@ -32,6 +38,7 @@
                 <input class="products-search__input filter-input"
                        type="search"
                        name="search"
+                       form="products-filter-form"
                        value="@Model.Filters.Search"
                        placeholder="Search"
                        aria-label="Search products" />
@@ -53,7 +60,7 @@
                     string PageUrl(int pageNumber)
                     {
                         var parts = query
-                            .Where(pair => !string.Equals(pair.Key, "page", StringComparison.OrdinalIgnoreCase))
+                            .Where(pair => filterQueryKeys.Contains(pair.Key))
                             .SelectMany(pair => pair.Value, (pair, value) =>
                                 $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")
                             .ToList();
@@ -108,7 +115,7 @@
                 </div>
             }
         </div>
-    </form>
+    </div>
 </div>
 
 @section Scripts {

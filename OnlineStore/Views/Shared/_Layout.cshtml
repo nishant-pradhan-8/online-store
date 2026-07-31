@@ -163,11 +163,31 @@
                     </div>
 
                     <nav class="site-footer__nav" aria-label="Footer">
-                        <a asp-controller="Home" asp-action="Index">Home</a>
-                        <a asp-controller="Products" asp-action="Index">Products</a>
-                        <a asp-controller="Home" asp-action="About">About</a>
-                        <a asp-controller="Feedback" asp-action="General">Feedback</a>
-                        <a asp-controller="Orders" asp-action="History">Orders</a>
+                        <div class="site-footer__nav-group">
+                            <h2 class="site-footer__nav-title">Shop</h2>
+                            <ul class="site-footer__nav-list">
+                                @if (menCategoryId is int footerMenId)
+                                {
+                                    <li><a asp-controller="Products" asp-action="Index" asp-route-category="@footerMenId">Men</a></li>
+                                }
+                                @if (womenCategoryId is int footerWomenId)
+                                {
+                                    <li><a asp-controller="Products" asp-action="Index" asp-route-category="@footerWomenId">Women</a></li>
+                                }
+                                @if (kidsCategoryId is int footerKidsId)
+                                {
+                                    <li><a asp-controller="Products" asp-action="Index" asp-route-category="@footerKidsId">Kids</a></li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="site-footer__nav-group">
+                            <h2 class="site-footer__nav-title">Customer Care</h2>
+                            <ul class="site-footer__nav-list">
+                                <li><a asp-controller="Orders" asp-action="History">Track Order</a></li>
+                                <li><a asp-controller="Feedback" asp-action="General">Leave Feedback</a></li>
+                            </ul>
+                        </div>
                     </nav>
 
                     <div class="site-footer__social" aria-label="Social media">

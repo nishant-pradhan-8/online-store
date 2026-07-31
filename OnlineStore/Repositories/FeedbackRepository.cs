@@ -46,4 +46,13 @@ public class FeedbackRepository(OnlineStoreDbContext context) : IFeedbackReposit
         await context.SaveChangesAsync(cancellationToken);
         return feedback;
     }
+
+    public async Task<GeneralFeedback> CreateGeneralAsync(
+        GeneralFeedback feedback,
+        CancellationToken cancellationToken = default)
+    {
+        context.GeneralFeedbacks.Add(feedback);
+        await context.SaveChangesAsync(cancellationToken);
+        return feedback;
+    }
 }

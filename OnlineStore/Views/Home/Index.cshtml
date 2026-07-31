@@ -123,3 +123,32 @@
         }
     </div>
 </section>
+
+<!-- Newsletter -->
+<section class="newsletter" aria-labelledby="newsletter-heading">
+    <div class="newsletter__inner">
+        <div class="newsletter__copy">
+            <h2 id="newsletter-heading" class="newsletter__title">Stay in the loop</h2>
+            <p class="newsletter__text">
+                Get Updates of our latest products, early access, and styling notes — straight to your inbox.
+            </p>
+        </div>
+
+        <form asp-controller="Home"
+              asp-action="Newsletter"
+              method="post"
+              class="newsletter__form"
+              novalidate>
+            @Html.AntiForgeryToken()
+            <label class="sr-only" for="newsletter-email">Email address</label>
+            <input id="newsletter-email"
+                   class="newsletter__input"
+                   type="email"
+                   name="Email"
+                   placeholder="Enter your email"
+                   autocomplete="email"
+                   required />
+            <button type="submit" class="newsletter__btn">Subscribe</button>
+        </form>
+    </div>
+</section>

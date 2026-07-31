@@ -131,6 +131,7 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
         await context.Orders
             .AsNoTracking()
             .Include(o => o.User)
+            .Include(o => o.Payment)
             .Include(o => o.OrderItems)
             .Where(o => o.Status == status)
             .OrderByDescending(o => o.OrderDate)
@@ -139,12 +140,14 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
 
     public Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default) =>
         context.Orders
+            .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.OrderID == orderId, cancellationToken);
 
     public Task<Order?> GetByIdForUserAsync(int orderId, int userId, CancellationToken cancellationToken = default) =>
         context.Orders
             .AsNoTracking()
             .Include(o => o.User)
+            .Include(o => o.Payment)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.ProductVariant)
                     .ThenInclude(v => v.Product)
@@ -154,6 +157,7 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
     public async Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default) =>
         await context.Orders
             .AsNoTracking()
+            .Include(o => o.Payment)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.ProductVariant)
                     .ThenInclude(v => v.Product)

@@ -698,7 +698,9 @@ public class AdminService(
             CustomerEmail = order.User.Email,
             TotalDisplay = FormatPrice(order.TotalAmount),
             Status = order.Status,
-            PaymentMethod = order.PaymentMethod,
+            PaymentMethod = order.Payment is null
+                ? "—"
+                : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
             OrderDateDisplay = order.OrderDate.ToLocalTime().ToString("MMM d, yyyy"),
             ItemCount = order.OrderItems.Count
         };

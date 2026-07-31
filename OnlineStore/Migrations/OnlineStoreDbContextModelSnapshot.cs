@@ -123,6 +123,37 @@ namespace OnlineStore.Migrations
                     b.ToTable("Feedback");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.GeneralFeedback", b =>
+                {
+                    b.Property<int>("FeedbackID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FeedbackID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("FeedbackID");
+
+                    b.ToTable("GeneralFeedback");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Order", b =>
                 {
                     b.Property<int>("OrderID")
@@ -133,11 +164,6 @@ namespace OnlineStore.Migrations
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<string>("PaymentMethod")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("ShippingAddress")
                         .IsRequired()
@@ -192,6 +218,48 @@ namespace OnlineStore.Migrations
                     b.HasIndex("VariantID");
 
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("OnlineStore.Models.Payment", b =>
+                {
+                    b.Property<int>("PaymentID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentID"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TransactionRef")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("PaymentID");
+
+                    b.HasIndex("OrderID")
+                        .IsUnique();
+
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Product", b =>
@@ -442,6 +510,17 @@ namespace OnlineStore.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("OnlineStore.Models.Payment", b =>
+                {
+                    b.HasOne("OnlineStore.Models.Order", "Order")
+                        .WithOne("Payment")
+                        .HasForeignKey("OnlineStore.Models.Payment", "OrderID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("OnlineStore.Models.Product", b =>
                 {
                     b.HasOne("OnlineStore.Models.Category", "Category")
@@ -487,6 +566,8 @@ namespace OnlineStore.Migrations
                     b.Navigation("Feedbacks");
 
                     b.Navigation("OrderItems");
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("OnlineStore.Models.Product", b =>
