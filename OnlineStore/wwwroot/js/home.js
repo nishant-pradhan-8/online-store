@@ -115,10 +115,39 @@ const initWishlistBadge = () => {
   });
 };
 
+const initAccountMenu = () => {
+  const menu = document.querySelector('.account-menu');
+  if (!(menu instanceof HTMLElement)) return;
+
+  const toggle = menu.querySelector('.account-menu__toggle');
+  const dropdown = menu.querySelector('.account-menu__dropdown');
+  if (!(toggle instanceof HTMLButtonElement) || !(dropdown instanceof HTMLElement)) return;
+
+  const setOpen = (isOpen) => {
+    dropdown.hidden = !isOpen;
+    toggle.setAttribute('aria-expanded', String(isOpen));
+  };
+
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setOpen(dropdown.hidden);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Node) || menu.contains(event.target)) return;
+    setOpen(false);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+};
+
 const initHomePage = () => {
   initCarousel('.product-row--new', '.carousel-btn--new-prev', '.carousel-btn--new-next');
   initHeroBanner();
   initMobileNav();
+  initAccountMenu();
   initWishlistBadge();
 };
 

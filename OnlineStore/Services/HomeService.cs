@@ -8,14 +8,17 @@ public class HomeService(
     ICategoryRepository categoryRepository) : IHomeService
 {
     private const int FeaturedProductCount = 8;
+    private const int PopularProductCount = 8;
 
     public async Task<HomeIndexViewModel> GetIndexViewModelAsync()
     {
-        var products = await productRepository.GetFeaturedProductsAsync(FeaturedProductCount);
+        var featured = await productRepository.GetFeaturedProductsAsync(FeaturedProductCount);
+        var popular = await productRepository.GetPopularProductsAsync(PopularProductCount);
 
         return new HomeIndexViewModel
         {
-            FeaturedProducts = products.Select(ProductMapper.ToCard).ToList(),
+            FeaturedProducts = featured.Select(ProductMapper.ToCard).ToList(),
+            PopularProducts = popular.Select(ProductMapper.ToCard).ToList(),
             PrimaryCategories = await categoryRepository.GetTopLevelCategoryCardsAsync()
         };
     }

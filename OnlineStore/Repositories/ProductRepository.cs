@@ -12,10 +12,25 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
-    public async Task<IReadOnlyList<Product>> GetFilteredProductsAsync(ProductFilterViewModel filters)
+    public async Task<(IReadOnlyList<Product> Products, int TotalCount)> GetFilteredProductsPageAsync(
+        ProductFilterViewModel filters,
+        int page,
+        int pageSize)
     {
-        var query = BuildProductQuery();
+        var query = ApplyProductFilters(BuildProductQuery(), filters);
 
+        var totalCount = await query.CountAsync();
+        var products = await query
+            .OrderByDescending(p => p.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (products, totalCount);
+    }
+
+    private static IQueryable<Product> ApplyProductFilters(IQueryable<Product> query, ProductFilterViewModel filters)
+    {
         if (!string.IsNullOrWhiteSpace(filters.Search))
         {
             var term = filters.Search.Trim();
@@ -26,7 +41,12 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         }
 
         if (filters.Category.Count > 0)
-            query = query.Where(p => filters.Category.Contains(p.CategoryID));
+        {
+            query = query.Where(p =>
+                filters.Category.Contains(p.CategoryID) ||
+                (p.Category.ParentCategoryID != null &&
+                 filters.Category.Contains(p.Category.ParentCategoryID.Value)));
+        }
 
         if (filters.Size.Count > 0)
             query = query.Where(p => p.ProductVariants.Any(v => filters.Size.Contains(v.Size)));
@@ -55,9 +75,7 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             }
         }
 
-        return await query
-            .OrderByDescending(p => p.CreatedAt)
-            .ToListAsync();
+        return query;
     }
 
     public async Task<IReadOnlyList<Product>> GetFeaturedProductsAsync(int count)
@@ -88,6 +106,54 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
         }
 
         return featured;
+    }
+
+    public async Task<IReadOnlyList<Product>> GetPopularProductsAsync(int count)
+    {
+        var topProductIds = await context.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.Order.Status != "Cancelled"
+                && oi.ProductVariant.Product.IsActive)
+            .GroupBy(oi => oi.ProductVariant.ProductID)
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                QuantitySold = g.Sum(x => x.Quantity)
+            })
+            .OrderByDescending(x => x.QuantitySold)
+            .Take(count)
+            .Select(x => x.ProductId)
+            .ToListAsync();
+
+        if (topProductIds.Count == 0)
+            return await GetFeaturedProductsAsync(count);
+
+        var products = await BuildProductQuery()
+            .Include(p => p.Category)
+                .ThenInclude(c => c.ParentCategory)
+            .Where(p => topProductIds.Contains(p.ProductID))
+            .ToListAsync();
+
+        var byId = products.ToDictionary(p => p.ProductID);
+        var ordered = topProductIds
+            .Where(byId.ContainsKey)
+            .Select(id => byId[id])
+            .ToList();
+
+        if (ordered.Count >= count)
+            return ordered;
+
+        var fillers = await GetFeaturedProductsAsync(count);
+        foreach (var product in fillers)
+        {
+            if (ordered.Count >= count)
+                break;
+            if (ordered.Any(p => p.ProductID == product.ProductID))
+                continue;
+            ordered.Add(product);
+        }
+
+        return ordered;
     }
 
     public Task<Product?> GetActiveProductByIdAsync(int productId) =>

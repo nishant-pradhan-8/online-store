@@ -375,21 +375,37 @@
   border-top: none;
 }
 
-.filter-category-group__trigger {
+.filter-category-group__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 12px 0;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.filter-check--parent {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-check--parent .filter-check__label {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.filter-category-group__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   color: var(--text);
   background: none;
   border: none;
   cursor: pointer;
-  text-align: left;
 }
 
 .filter-category-group__trigger:hover,
@@ -481,6 +497,72 @@
 .products-empty__link:hover,
 .products-empty__link:focus {
   opacity: 0.7;
+}
+
+/* ── Pagination ─────────────────────────────────────────── */
+
+.products-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+.products-pagination__btn {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  padding: 8px 4px;
+}
+
+.products-pagination__btn:hover,
+.products-pagination__btn:focus {
+  opacity: 0.6;
+}
+
+.products-pagination__btn--disabled {
+  color: var(--text-muted);
+  cursor: default;
+  pointer-events: none;
+}
+
+.products-pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.products-pagination__page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  border: 1px solid transparent;
+}
+
+.products-pagination__page:hover,
+.products-pagination__page:focus {
+  border-color: #e0e0e0;
+  opacity: 1;
+}
+
+.products-pagination__page--current {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--white);
+  cursor: default;
 }
 
 /* ── Mobile filter toggle ───────────────────────────────── */

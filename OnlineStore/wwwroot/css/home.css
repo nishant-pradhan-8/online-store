@@ -217,6 +217,52 @@
   text-align: center;
 }
 
+.account-menu {
+  position: relative;
+}
+
+.account-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 168px;
+  padding: 8px 0;
+  background: var(--white);
+  border: 1px solid #eeeeee;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  z-index: 120;
+}
+
+.account-menu__link {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.account-menu__link:hover,
+.account-menu__link:focus {
+  background: var(--surface);
+  opacity: 1;
+}
+
+.account-menu__logout {
+  margin: 0;
+  border-top: 1px solid #eeeeee;
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.account-menu__link--button {
+  font-family: inherit;
+}
+
 @media (min-width: 992px) {
   .top-bar__inner {
     grid-template-columns: 1fr auto 1fr;
@@ -281,7 +327,6 @@
   width: 100%;
   min-height: 520px;
   overflow: hidden;
-  padding-bottom: 64px;
 }
 
 .hero-banner__track {
@@ -564,10 +609,58 @@
   color: var(--primary);
 }
 
+/* ── Trust Badges ───────────────────────────────────────── */
+
+.trust-badges {
+  background: var(--white);
+}
+
+.trust-badges__list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 48px var(--page-padding);
+  max-width: var(--max-width);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+.trust-badges__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--text);
+}
+
+.trust-badges__icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  color: var(--text);
+}
+
+.trust-badges__label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  .trust-badges__list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    padding: 64px var(--page-padding);
+  }
+}
+
 /* ── Section: New This Week ─────────────────────────────── */
 
 .section {
-  padding: 0 var(--page-padding) 48px;
+  padding: 48px var(--page-padding);
   max-width: var(--max-width);
   margin: 0 auto;
 }
@@ -636,7 +729,7 @@
 
 @media (min-width: 768px) {
   .section {
-    padding-bottom: 64px;
+    padding: 32px var(--page-padding);
   }
 
   .product-row {

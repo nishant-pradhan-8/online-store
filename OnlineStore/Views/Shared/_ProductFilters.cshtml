@@ -8,8 +8,7 @@
             || Model.Filters.Category.Count > 0
             || Model.Filters.Price.Count > 0
             || Model.Filters.Color.Count > 0
-            || Model.Filters.Availability.Count != 1
-            || !Model.Filters.IsAvailabilitySelected("in-stock"))
+            || Model.Filters.Availability.Count > 0)
         {
             <a asp-controller="Products" asp-action="Index" class="products-filters__clear">Clear all</a>
         }
@@ -32,12 +31,15 @@
         </div>
     </div>
 
-    <div class="filter-group filter-group--accordion is-open">
-        <button type="button" class="filter-accordion__trigger" aria-expanded="true" aria-controls="filter-availability">
+    <div class="filter-group filter-group--accordion@(Model.Filters.Availability.Count > 0 ? " is-open" : "")">
+        <button type="button"
+                class="filter-accordion__trigger"
+                aria-expanded="@(Model.Filters.Availability.Count > 0 ? "true" : "false")"
+                aria-controls="filter-availability">
             Availability
             <svg class="filter-accordion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </button>
-        <div id="filter-availability" class="filter-accordion__panel">
+        <div id="filter-availability" class="filter-accordion__panel" @(Model.Filters.Availability.Count > 0 ? null : "hidden")>
             <label class="filter-check">
                 <input type="checkbox"
                        class="filter-input"
@@ -73,18 +75,32 @@
                 @foreach (var parent in Model.CategoryFilters)
                 {
                     var panelId = $"filter-category-{parent.CategoryId}";
+                    var isParentSelected = Model.Filters.IsCategorySelected(parent.CategoryId);
                     var hasSelectedSubcategory = parent.Subcategories.Any(s => Model.Filters.IsCategorySelected(s.CategoryId));
+                    var isGroupOpen = isParentSelected || hasSelectedSubcategory;
+                    var parentProductCount = parent.Subcategories.Sum(s => s.ProductCount);
 
-                    <div class="filter-category-group@(hasSelectedSubcategory ? " is-open" : "")">
-                        <button type="button"
-                                class="filter-category-group__trigger"
-                                aria-expanded="@(hasSelectedSubcategory ? "true" : "false")"
-                                aria-controls="@panelId">
-                            @parent.Name
-                            <svg class="filter-category-group__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                        </button>
+                    <div class="filter-category-group@(isGroupOpen ? " is-open" : "")">
+                        <div class="filter-category-group__header">
+                            <label class="filter-check filter-check--parent">
+                                <input type="checkbox"
+                                       class="filter-input"
+                                       name="category"
+                                       value="@parent.CategoryId"
+                                       @(isParentSelected ? "checked" : null) />
+                                <span class="filter-check__label">@parent.Name</span>
+                                <span class="filter-check__count">(@parentProductCount)</span>
+                            </label>
+                            <button type="button"
+                                    class="filter-category-group__trigger"
+                                    aria-label="@(isGroupOpen ? "Hide" : "Show") @parent.Name subcategories"
+                                    aria-expanded="@(isGroupOpen ? "true" : "false")"
+                                    aria-controls="@panelId">
+                                <svg class="filter-category-group__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                            </button>
+                        </div>
 
-                        <div id="@panelId" class="filter-category-group__panel" @(hasSelectedSubcategory ? null : "hidden")>
+                        <div id="@panelId" class="filter-category-group__panel" @(isGroupOpen ? null : "hidden")>
                             @foreach (var subcategory in parent.Subcategories)
                             {
                                 <label class="filter-check filter-check--sub">

@@ -9,9 +9,6 @@ public class ProductsController(IProductService productService) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(ProductFilterViewModel filters)
     {
-        if (!Request.QueryString.HasValue)
-            filters.Availability = ["in-stock"];
-
         return View(await productService.GetProductsIndexAsync(filters));
     }
 

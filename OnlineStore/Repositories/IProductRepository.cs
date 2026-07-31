@@ -6,8 +6,12 @@ namespace OnlineStore.Repositories;
 public interface IProductRepository
 {
     Task<IReadOnlyList<Product>> GetActiveProductsAsync();
-    Task<IReadOnlyList<Product>> GetFilteredProductsAsync(ProductFilterViewModel filters);
+    Task<(IReadOnlyList<Product> Products, int TotalCount)> GetFilteredProductsPageAsync(
+        ProductFilterViewModel filters,
+        int page,
+        int pageSize);
     Task<IReadOnlyList<Product>> GetFeaturedProductsAsync(int count);
+    Task<IReadOnlyList<Product>> GetPopularProductsAsync(int count);
     Task<Product?> GetActiveProductByIdAsync(int productId);
     Task<IReadOnlyList<Product>> GetActiveProductsByIdsAsync(IReadOnlyList<int> productIds);
     Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync();

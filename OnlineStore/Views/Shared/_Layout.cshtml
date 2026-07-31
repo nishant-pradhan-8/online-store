@@ -1,4 +1,5 @@
 ﻿@inject OnlineStore.Services.ICartService CartService
+@inject OnlineStore.Repositories.ICategoryRepository CategoryRepository
 @{
     var cartUserId = SessionHelper.GetUserId(Context);
     var cartCount = cartUserId is int userId
@@ -7,6 +8,14 @@
     var cartLabel = cartCount == 1
         ? "Shopping cart, 1 item"
         : $"Shopping cart, {cartCount} items";
+
+    var navCategories = await CategoryRepository.GetCategoryFiltersAsync();
+    int? CategoryIdByName(string name) =>
+        navCategories.FirstOrDefault(c =>
+            string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.CategoryId;
+    var womenCategoryId = CategoryIdByName("Women");
+    var menCategoryId = CategoryIdByName("Men");
+    var kidsCategoryId = CategoryIdByName("Kids");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -51,16 +60,22 @@
 
                 <nav id="main-nav" class="main-nav" aria-label="Main navigation">
                     <a asp-controller="Products" asp-action="Index">Products</a>
-                    <a href="#">Women</a>
-                    <a href="#">Men</a>
-                    <a href="#">Kids</a>
-                    <a asp-controller="Home" asp-action="About">About</a>
+                    @if (womenCategoryId is int womenId)
+                    {
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="@womenId">Women</a>
+                    }
+                    @if (menCategoryId is int menId)
+                    {
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="@menId">Men</a>
+                    }
+                    @if (kidsCategoryId is int kidsId)
+                    {
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="@kidsId">Kids</a>
+                    }
                 </nav>
 
                 <div class="header-actions">
                     <div class="header-utils">
-                  
-
                     @if (SessionHelper.IsAdmin(Context))
                     {
                         <a asp-controller="Admin" asp-action="Dashboard" class="header-utils__btn" aria-label="Admin panel">
@@ -73,12 +88,26 @@
 
                     @if (SessionHelper.IsAuthenticated(Context))
                     {
-                        <a asp-controller="Account" asp-action="Profile" class="header-utils__btn" aria-label="My profile">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <circle cx="12" cy="8" r="4" />
-                                <path d="M4 20c0-3.31 3.58-6 8-6s8 2.69 8 6" />
-                            </svg>
-                        </a>
+                        <div class="account-menu">
+                            <button type="button"
+                                    class="header-utils__btn account-menu__toggle"
+                                    aria-label="Account menu"
+                                    aria-expanded="false"
+                                    aria-haspopup="true"
+                                    aria-controls="account-menu-dropdown">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 20c0-3.31 3.58-6 8-6s8 2.69 8 6" />
+                                </svg>
+                            </button>
+                            <div id="account-menu-dropdown" class="account-menu__dropdown" hidden>
+                                <a asp-controller="Account" asp-action="Profile" class="account-menu__link">Profile</a>
+                                <a asp-controller="Orders" asp-action="History" class="account-menu__link">Orders</a>
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="account-menu__logout">
+                                    <button type="submit" class="account-menu__link account-menu__link--button">Logout</button>
+                                </form>
+                            </div>
+                        </div>
                     }
                     else
                     {

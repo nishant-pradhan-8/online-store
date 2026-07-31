@@ -14,6 +14,8 @@ public class ProductFilterViewModel
 
     public List<string> Color { get; set; } = [];
 
+    public int Page { get; set; } = 1;
+
     public bool IsSizeSelected(string size) =>
         Size.Contains(size, StringComparer.OrdinalIgnoreCase);
 

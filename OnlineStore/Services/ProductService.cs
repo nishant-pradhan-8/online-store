@@ -12,16 +12,35 @@ public class ProductService(
 {
     private static readonly string[] DefaultSizeOrder = ["XS", "S", "M", "L", "XL", "2X"];
 
+    private const int PageSize = 12;
+
     public async Task<ProductsIndexViewModel> GetProductsIndexAsync(ProductFilterViewModel filters)
     {
-        var products = await productRepository.GetFilteredProductsAsync(filters);
+        var page = Math.Max(1, filters.Page);
+        var (products, totalCount) = await productRepository.GetFilteredProductsPageAsync(filters, page, PageSize);
+
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        if (page > totalPages)
+        {
+            page = totalPages;
+            (products, totalCount) = await productRepository.GetFilteredProductsPageAsync(filters, page, PageSize);
+        }
+
+        filters.Page = page;
 
         return new ProductsIndexViewModel
         {
             Products = products.Select(ProductMapper.ToListItem).ToList(),
             CategoryFilters = await categoryRepository.GetCategoryFiltersAsync(),
             Filters = filters,
-            FilterCounts = await productRepository.GetAvailabilityCountsAsync()
+            FilterCounts = await productRepository.GetAvailabilityCountsAsync(),
+            Pagination = new PaginationViewModel
+            {
+                CurrentPage = page,
+                PageSize = PageSize,
+                TotalCount = totalCount,
+                TotalPages = totalCount == 0 ? 0 : totalPages
+            }
         };
     }
 

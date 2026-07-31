@@ -45,6 +45,60 @@
                         @await Html.PartialAsync("_ProductListCard", product)
                     }
                 </div>
+
+                @if (Model.Pagination.Show)
+                {
+                    var pagination = Model.Pagination;
+                    var query = Context.Request.Query;
+                    string PageUrl(int pageNumber)
+                    {
+                        var parts = query
+                            .Where(pair => !string.Equals(pair.Key, "page", StringComparison.OrdinalIgnoreCase))
+                            .SelectMany(pair => pair.Value, (pair, value) =>
+                                $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")
+                            .ToList();
+                        parts.Add($"page={pageNumber}");
+                        return "?" + string.Join("&", parts);
+                    }
+
+                    <nav class="products-pagination" aria-label="Product pages">
+                        @if (pagination.HasPrevious)
+                        {
+                            <a class="products-pagination__btn" href="@PageUrl(pagination.CurrentPage - 1)" rel="prev">Previous</a>
+                        }
+                        else
+                        {
+                            <span class="products-pagination__btn products-pagination__btn--disabled" aria-disabled="true">Previous</span>
+                        }
+
+                        <ul class="products-pagination__pages">
+                            @for (var pageNumber = 1; pageNumber <= pagination.TotalPages; pageNumber++)
+                            {
+                                if (pageNumber == pagination.CurrentPage)
+                                {
+                                    <li>
+                                        <span class="products-pagination__page products-pagination__page--current" aria-current="page">@pageNumber</span>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li>
+                                        <a class="products-pagination__page" href="@PageUrl(pageNumber)">@pageNumber</a>
+                                    </li>
+                                }
+                            }
+                        </ul>
+
+                        @if (pagination.HasNext)
+                        {
+                            <a class="products-pagination__btn" href="@PageUrl(pagination.CurrentPage + 1)" rel="next">Next</a>
+                        }
+                        else
+                        {
+                            <span class="products-pagination__btn products-pagination__btn--disabled" aria-disabled="true">Next</span>
+                        }
+                    </nav>
+                }
             }
             else
             {
