@@ -1,0 +1,10 @@
+@model AdminCategoryFormViewModel
+@{
+    ViewData["Title"] = "Edit Category";
+}
+
+<partial name="_CategoryForm" model="Model" />
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

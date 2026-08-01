@@ -120,14 +120,16 @@ These are hard requirements from the assignment brief. Every requirement MUST be
 ### Tables
 
 ```sql
-Users       (UserID PK, Username, Email, PasswordHash, FullName, Phone, Address, Role, CreatedAt, IsActive)
-Categories  (CategoryID PK, CategoryName, Description, ImageURL, ParentCategoryID FK (nullable, self-reference to Categories.CategoryID),  IsActive)
-Products    (ProductID PK, CategoryID FK, ProductName, Description, Price, ImageURL, IsActive, CreatedAt)
+Users           (UserID PK, Username, Email, PasswordHash, FullName, Phone, Address, Role, CreatedAt, IsActive)
+Categories      (CategoryID PK, CategoryName, Description, ImageURL, ParentCategoryID FK NULL → Categories.CategoryID, IsActive)
+Products        (ProductID PK, CategoryID FK, ProductName, Description, Price, ImageURL, IsActive, CreatedAt)
 ProductVariants (VariantID PK, ProductID FK, Size, Color, StockQuantity, SKU)
-Cart        (CartID PK, UserID FK, VariantID FK, Quantity, AddedAt)
-Orders      (OrderID PK, UserID FK, TotalAmount, Status, ShippingAddress, PaymentMethod, OrderDate, UpdatedAt)
-OrderItems  (OrderItemID PK, OrderID FK, VariantID FK, Quantity, UnitPrice)
-Feedback    (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment, CreatedAt)
+Cart            (CartID PK, UserID FK, VariantID FK, Quantity, AddedAt)
+Orders          (OrderID PK, UserID FK, TotalAmount, Status, ShippingAddress, OrderDate, UpdatedAt)
+OrderItems      (OrderItemID PK, OrderID FK, VariantID FK, Quantity, UnitPrice)
+Payments        (PaymentID PK, OrderID FK, PaymentMethod(type = enum)(options: Cash on delivery, Esewa, Khalti, Connect IPS), PaymentStatus,  Amount, TransactionRef NULL, PaidAt NULL, CreatedAt)
+Feedback        (FeedbackID PK, UserID FK, ProductID FK, OrderID FK, Rating, Comment, CreatedAt)
+GeneralFeedback (FeedbackID PK, Name, Email, Message, CreatedAt)
 ```
 
 ### Order Status Values (use these exact strings)

@@ -72,7 +72,7 @@ public class AdminController(IAdminService adminService) : Controller
     public async Task<IActionResult> ProductCreate(CancellationToken cancellationToken)
     {
         var model = await adminService.GetProductFormAsync(null, cancellationToken);
-        return View("ProductForm", model);
+        return View(model);
     }
 
     [HttpGet]
@@ -85,7 +85,7 @@ public class AdminController(IAdminService adminService) : Controller
             return RedirectToAction(nameof(Products));
         }
 
-        return View("ProductForm", model);
+        return View(model);
     }
 
     [HttpPost]
@@ -96,7 +96,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!ModelState.IsValid)
         {
             await PopulateProductFormLookupsAsync(model, null, cancellationToken);
-            return View("ProductForm", model);
+            return View(model);
         }
 
         var result = await adminService.CreateProductAsync(model, cancellationToken);
@@ -104,7 +104,7 @@ public class AdminController(IAdminService adminService) : Controller
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
             await PopulateProductFormLookupsAsync(model, null, cancellationToken);
-            return View("ProductForm", model);
+            return View(model);
         }
 
         TempData["SuccessMessage"] = $"Product \"{model.ProductName}\" created successfully.";
@@ -119,7 +119,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!ModelState.IsValid)
         {
             await PopulateProductFormLookupsAsync(model, model.ProductId, cancellationToken);
-            return View("ProductForm", model);
+            return View(model);
         }
 
         var result = await adminService.UpdateProductAsync(model, cancellationToken);
@@ -127,7 +127,7 @@ public class AdminController(IAdminService adminService) : Controller
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
             await PopulateProductFormLookupsAsync(model, model.ProductId, cancellationToken);
-            return View("ProductForm", model);
+            return View(model);
         }
 
         TempData["SuccessMessage"] = $"Product \"{model.ProductName}\" updated successfully.";
@@ -154,7 +154,7 @@ public class AdminController(IAdminService adminService) : Controller
     public async Task<IActionResult> CategoryCreate(CancellationToken cancellationToken)
     {
         var model = await adminService.GetCategoryFormAsync(null, cancellationToken);
-        return View("CategoryForm", model);
+        return View(model);
     }
 
     [HttpGet]
@@ -167,7 +167,7 @@ public class AdminController(IAdminService adminService) : Controller
             return RedirectToAction(nameof(Categories));
         }
 
-        return View("CategoryForm", model);
+        return View(model);
     }
 
     [HttpPost]
@@ -178,7 +178,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!ModelState.IsValid)
         {
             model.ParentCategories = (await adminService.GetCategoryFormAsync(null, cancellationToken))!.ParentCategories;
-            return View("CategoryForm", model);
+            return View(model);
         }
 
         var result = await adminService.CreateCategoryAsync(model, cancellationToken);
@@ -186,7 +186,7 @@ public class AdminController(IAdminService adminService) : Controller
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
             model.ParentCategories = (await adminService.GetCategoryFormAsync(null, cancellationToken))!.ParentCategories;
-            return View("CategoryForm", model);
+            return View(model);
         }
 
         TempData["SuccessMessage"] = $"Category \"{model.CategoryName}\" created successfully.";
@@ -201,7 +201,7 @@ public class AdminController(IAdminService adminService) : Controller
         if (!ModelState.IsValid)
         {
             await PopulateCategoryFormLookupsAsync(model, cancellationToken);
-            return View("CategoryForm", model);
+            return View(model);
         }
 
         var result = await adminService.UpdateCategoryAsync(model, cancellationToken);
@@ -209,7 +209,7 @@ public class AdminController(IAdminService adminService) : Controller
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
             await PopulateCategoryFormLookupsAsync(model, cancellationToken);
-            return View("CategoryForm", model);
+            return View(model);
         }
 
         TempData["SuccessMessage"] = $"Category \"{model.CategoryName}\" updated successfully.";

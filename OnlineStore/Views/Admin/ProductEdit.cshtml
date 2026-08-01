@@ -1,0 +1,10 @@
+@model AdminProductFormViewModel
+@{
+    ViewData["Title"] = "Edit Product";
+}
+
+<partial name="_ProductForm" model="Model" />
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

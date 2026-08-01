@@ -1,7 +1,6 @@
 @model AdminProductFormViewModel
 @{
     var isEdit = Model.ProductId.HasValue;
-    ViewData["Title"] = isEdit ? "Edit Product" : "Add Product";
     var hasImages = Model.ExistingImages.Count > 0;
 }
 
@@ -264,7 +263,3 @@
         <a asp-action="Products" class="admin-btn admin-btn--outline">Cancel</a>
     </div>
 </form>
-
-@section Scripts {
-    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
-}
