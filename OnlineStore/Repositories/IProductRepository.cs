@@ -14,6 +14,10 @@ public interface IProductRepository
     Task<IReadOnlyList<Product>> GetPopularProductsAsync(int count);
     Task<Product?> GetActiveProductByIdAsync(int productId);
     Task<IReadOnlyList<Product>> GetActiveProductsByIdsAsync(IReadOnlyList<int> productIds);
+    Task<IReadOnlyList<Product>> GetRelatedActiveProductsAsync(
+        int productId,
+        int categoryId,
+        int count);
     Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync();
     Task<IReadOnlyList<string>> GetDistinctActiveSizesAsync();
     Task<IReadOnlyList<Product>> GetAllForAdminAsync(

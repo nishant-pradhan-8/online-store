@@ -13,6 +13,7 @@ public class ProductService(
     private static readonly string[] DefaultSizeOrder = ["XS", "S", "M", "L", "XL", "2X"];
 
     private const int PageSize = 12;
+    private const int RelatedProductCount = 4;
 
     public async Task<ProductsIndexViewModel> GetProductsIndexAsync(ProductFilterViewModel filters)
     {
@@ -61,7 +62,19 @@ public class ProductService(
             ? await feedbackService.GetEditFormAsync(editorId, productId)
             : null;
 
-        return MapToDetail(product, reviews, reviewableOrderId, editForm, userId.HasValue, hasPurchased);
+        var related = await productRepository.GetRelatedActiveProductsAsync(
+            product.ProductID,
+            product.CategoryID,
+            RelatedProductCount);
+
+        return MapToDetail(
+            product,
+            reviews,
+            reviewableOrderId,
+            editForm,
+            userId.HasValue,
+            hasPurchased,
+            related.Select(ProductMapper.ToCard).ToList());
     }
 
     private static ProductDetailViewModel MapToDetail(
@@ -70,7 +83,8 @@ public class ProductService(
         int? reviewableOrderId,
         ProductFeedbackSubmitViewModel? editForm,
         bool isLoggedIn,
-        bool hasPurchased)
+        bool hasPurchased,
+        IReadOnlyList<ProductCardViewModel> relatedProducts)
     {
         var colors = product.ProductVariants
             .Select(v => v.Color)
@@ -135,24 +149,29 @@ public class ProductService(
             CanWriteReview = reviewableOrderId.HasValue,
             CanEditReview = editForm is not null,
             ReviewOrderId = reviewableOrderId,
-            ReviewForm = reviewForm
+            ReviewForm = reviewForm,
+            RelatedProducts = relatedProducts
         };
     }
 
     public async Task<WishlistViewModel> GetWishlistProductsAsync(IReadOnlyList<int> productIds)
     {
+        var products = await GetProductCardsByIdsAsync(productIds);
+        return new WishlistViewModel { Products = products };
+    }
+
+    public async Task<IReadOnlyList<ProductCardViewModel>> GetProductCardsByIdsAsync(IReadOnlyList<int> productIds)
+    {
         if (productIds.Count == 0)
-            return new WishlistViewModel();
+            return [];
 
         var products = await productRepository.GetActiveProductsByIdsAsync(productIds);
         var byId = products.ToDictionary(p => p.ProductID);
 
-        var ordered = productIds
+        return productIds
             .Where(byId.ContainsKey)
             .Distinct()
             .Select(id => ProductMapper.ToCard(byId[id]))
             .ToList();
-
-        return new WishlistViewModel { Products = ordered };
     }
 }

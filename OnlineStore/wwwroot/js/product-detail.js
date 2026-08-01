@@ -1,4 +1,5 @@
 import { getWishlistIds, toggleWishlistId } from './wishlist-storage.js';
+import { getRecentlyViewedIds, trackRecentlyViewed } from './recently-viewed-storage.js';
 
 /**
  * @typedef {{ url: string, alt: string, color: string }} GalleryImage
@@ -459,12 +460,53 @@ const initWishlist = () => {
   });
 };
 
+const initRecentlyViewed = async () => {
+  const section = document.getElementById('recently-viewed');
+  if (!(section instanceof HTMLElement)) return;
+
+  const productId = Number(section.dataset.productId);
+  if (!Number.isInteger(productId) || productId <= 0) return;
+
+  trackRecentlyViewed(productId);
+
+  const otherIds = getRecentlyViewedIds().filter((id) => id !== productId);
+  if (otherIds.length === 0) {
+    section.hidden = true;
+    return;
+  }
+
+  const itemsUrl = section.dataset.itemsUrl;
+  const content = section.querySelector('.product-reco__content');
+  if (!itemsUrl || !(content instanceof HTMLElement)) return;
+
+  section.hidden = false;
+
+  try {
+    const url = `${itemsUrl}?ids=${otherIds.join(',')}&excludeId=${productId}`;
+    const response = await fetch(url, {
+      headers: { Accept: 'text/html' }
+    });
+
+    if (!response.ok) throw new Error('Failed to load recently viewed');
+
+    const html = await response.text();
+    content.innerHTML = html;
+
+    if (!content.querySelector('.product-card')) {
+      section.hidden = true;
+    }
+  } catch {
+    section.hidden = true;
+  }
+};
+
 const initProductDetail = () => {
   const variants = readVariantAvailability();
   const applyGalleryColor = initGallery();
   const options = initOptionSelection(variants, applyGalleryColor);
   initAddToCart(options.isCombinationAvailable);
   initWishlist();
+  void initRecentlyViewed();
 };
 
 initProductDetail();

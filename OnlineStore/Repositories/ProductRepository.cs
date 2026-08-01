@@ -172,6 +172,21 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyList<Product>> GetRelatedActiveProductsAsync(
+        int productId,
+        int categoryId,
+        int count)
+    {
+        if (count <= 0)
+            return [];
+
+        return await BuildProductQuery()
+            .Where(p => p.CategoryID == categoryId && p.ProductID != productId)
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(count)
+            .ToListAsync();
+    }
+
     public async Task<ProductFilterCountsViewModel> GetAvailabilityCountsAsync()
     {
         var products = await context.Products

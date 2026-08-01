@@ -19,6 +19,7 @@ public class ProductDetailViewModel
     public bool CanEditReview { get; set; }
     public int? ReviewOrderId { get; set; }
     public ProductFeedbackSubmitViewModel? ReviewForm { get; set; }
+    public IReadOnlyList<ProductCardViewModel> RelatedProducts { get; init; } = [];
 }
 
 public class ProductVariantAvailabilityViewModel

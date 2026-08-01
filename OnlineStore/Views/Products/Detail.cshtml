@@ -274,6 +274,32 @@
             <p class="product-reviews__empty">No comments yet. Be the first to share your thoughts.</p>
         }
     </section>
+
+    @if (Model.RelatedProducts.Count > 0)
+    {
+        <section class="product-reco" aria-labelledby="related-products-heading">
+            <div class="product-reco__header">
+                <h2 id="related-products-heading" class="product-reco__title">Related Products</h2>
+                <p class="product-reco__subtitle">More from the same category</p>
+            </div>
+            <partial name="_ProductCardRow" model="Model.RelatedProducts" />
+        </section>
+    }
+
+    <section class="product-reco product-reco--recent"
+             id="recently-viewed"
+             aria-labelledby="recently-viewed-heading"
+             data-product-id="@Model.ProductId"
+             data-items-url="@Url.Action("RecentlyViewed", "Products")"
+             hidden>
+        <div class="product-reco__header">
+            <h2 id="recently-viewed-heading" class="product-reco__title">Recently Viewed</h2>
+            <p class="product-reco__subtitle">Picks you’ve looked at lately</p>
+        </div>
+        <div class="product-reco__content" aria-live="polite">
+            <p class="product-reco__loading">Loading recently viewed…</p>
+        </div>
+    </section>
 </div>
 
 @section Scripts {

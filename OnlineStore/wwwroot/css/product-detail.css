@@ -340,3 +340,51 @@
     height: 96px;
   }
 }
+
+/* ── Related / Recently viewed ───────────────────────────── */
+
+.product-reco {
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid #ececec;
+}
+
+.product-reco__header {
+  margin-bottom: 24px;
+}
+
+.product-reco__title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.product-reco__subtitle {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--text-muted, #666);
+}
+
+.product-reco__loading,
+.product-reco__empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted, #666);
+}
+
+.product-row--reco {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+@media (min-width: 768px) {
+  .product-row--reco {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+}
