@@ -121,6 +121,28 @@
                     }
                 </ul>
 
+                <div class="checkout-coupon">
+                    <label asp-for="CouponCode" class="checkout-coupon__label"></label>
+                    <div class="checkout-coupon__row">
+                        <input asp-for="CouponCode"
+                               form="checkout-form"
+                               class="checkout-input checkout-coupon__input"
+                               placeholder="e.g. WELCOME10"
+                               autocomplete="off" />
+                        <button type="submit"
+                                form="checkout-form"
+                                formaction="@Url.Action("ApplyCoupon", "Orders")"
+                                class="checkout-coupon__apply"
+                                name="applyCoupon">
+                            Apply
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.CouponMessage) && Model.HasCouponApplied)
+                    {
+                        <p class="checkout-coupon__message checkout-coupon__message--ok">@Model.CouponMessage</p>
+                    }
+                </div>
+
                 <dl class="checkout-totals">
                     <div>
                         <dt>Subtotal</dt>
@@ -130,6 +152,13 @@
                         <dt>Shipping</dt>
                         <dd>@Model.ShippingDisplay</dd>
                     </div>
+                    @if (Model.HasCouponApplied)
+                    {
+                        <div class="checkout-totals__discount">
+                            <dt>Discount (@Model.CouponCode)</dt>
+                            <dd>@Model.DiscountDisplay</dd>
+                        </div>
+                    }
                     <div class="checkout-totals__total">
                         <dt>Total</dt>
                         <dd>@Model.TotalDisplay</dd>

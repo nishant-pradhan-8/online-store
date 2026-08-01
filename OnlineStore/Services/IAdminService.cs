@@ -19,6 +19,11 @@ public interface IAdminService
     Task<(bool Success, string? ErrorMessage)> CreateCategoryAsync(AdminCategoryFormViewModel model, CancellationToken cancellationToken = default);
     Task<(bool Success, string? ErrorMessage)> UpdateCategoryAsync(AdminCategoryFormViewModel model, CancellationToken cancellationToken = default);
     Task<(bool Success, string? ErrorMessage)> DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default);
+    Task<AdminCouponListViewModel> GetCouponsAsync(CancellationToken cancellationToken = default);
+    Task<AdminCouponFormViewModel?> GetCouponFormAsync(int? couponId, CancellationToken cancellationToken = default);
+    Task<(bool Success, string? ErrorMessage)> CreateCouponAsync(AdminCouponFormViewModel model, CancellationToken cancellationToken = default);
+    Task<(bool Success, string? ErrorMessage)> UpdateCouponAsync(AdminCouponFormViewModel model, CancellationToken cancellationToken = default);
+    Task<(bool Success, string? ErrorMessage)> DeleteCouponAsync(int couponId, CancellationToken cancellationToken = default);
     Task<AdminOrderListViewModel> GetOrdersAsync(string? status, string? search = null, CancellationToken cancellationToken = default);
     Task<AdminPaymentListViewModel> GetPaymentsAsync(string? search = null, string? status = null, string? method = null, CancellationToken cancellationToken = default);
     Task<(bool Success, string? ErrorMessage)> UpdateOrderStatusAsync(int orderId, string status, CancellationToken cancellationToken = default);

@@ -10,6 +10,7 @@ public class AdminService(
     IUserRepository userRepository,
     IProductRepository productRepository,
     ICategoryRepository categoryRepository,
+    ICouponRepository couponRepository,
     IPaymentRepository paymentRepository,
     IOrderService orderService,
     IWebHostEnvironment environment) : IAdminService
@@ -704,6 +705,110 @@ public class AdminService(
         return (result.Success, result.ErrorMessage);
     }
 
+    public async Task<AdminCouponListViewModel> GetCouponsAsync(CancellationToken cancellationToken = default)
+    {
+        var coupons = await couponRepository.GetAllForAdminAsync(cancellationToken);
+        return new AdminCouponListViewModel
+        {
+            Coupons = coupons.Select(MapCouponRow).ToList()
+        };
+    }
+
+    public async Task<AdminCouponFormViewModel?> GetCouponFormAsync(
+        int? couponId,
+        CancellationToken cancellationToken = default)
+    {
+        if (couponId is null)
+            return new AdminCouponFormViewModel();
+
+        var coupon = await couponRepository.GetByIdAsync(couponId.Value, cancellationToken);
+        if (coupon is null)
+            return null;
+
+        return new AdminCouponFormViewModel
+        {
+            CouponId = coupon.CouponID,
+            Code = coupon.Code,
+            Description = coupon.Description,
+            DiscountType = coupon.DiscountType,
+            DiscountValue = coupon.DiscountValue,
+            MinOrderAmount = coupon.MinOrderAmount,
+            MaxUses = coupon.MaxUses,
+            StartsAt = coupon.StartsAt,
+            EndsAt = coupon.EndsAt,
+            IsActive = coupon.IsActive,
+            UsedCount = coupon.UsedCount
+        };
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> CreateCouponAsync(
+        AdminCouponFormViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var code = CouponHelper.NormalizeCode(model.Code);
+        if (await couponRepository.CodeExistsAsync(code, null, cancellationToken))
+            return (false, "A coupon with this code already exists.");
+
+        var coupon = new Coupon
+        {
+            Code = code,
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
+            DiscountType = model.DiscountType,
+            DiscountValue = model.DiscountValue,
+            MinOrderAmount = model.MinOrderAmount is > 0 ? model.MinOrderAmount : null,
+            MaxUses = model.MaxUses,
+            UsedCount = 0,
+            StartsAt = model.StartsAt?.Date,
+            EndsAt = model.EndsAt?.Date,
+            IsActive = model.IsActive,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await couponRepository.CreateAsync(coupon, cancellationToken);
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> UpdateCouponAsync(
+        AdminCouponFormViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!model.CouponId.HasValue)
+            return (false, "Coupon not found.");
+
+        var coupon = await couponRepository.GetByIdAsync(model.CouponId.Value, cancellationToken);
+        if (coupon is null)
+            return (false, "Coupon not found.");
+
+        var code = CouponHelper.NormalizeCode(model.Code);
+        if (await couponRepository.CodeExistsAsync(code, coupon.CouponID, cancellationToken))
+            return (false, "A coupon with this code already exists.");
+
+        coupon.Code = code;
+        coupon.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+        coupon.DiscountType = model.DiscountType;
+        coupon.DiscountValue = model.DiscountValue;
+        coupon.MinOrderAmount = model.MinOrderAmount is > 0 ? model.MinOrderAmount : null;
+        coupon.MaxUses = model.MaxUses;
+        coupon.StartsAt = model.StartsAt?.Date;
+        coupon.EndsAt = model.EndsAt?.Date;
+        coupon.IsActive = model.IsActive;
+
+        await couponRepository.UpdateAsync(coupon, cancellationToken);
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> DeleteCouponAsync(
+        int couponId,
+        CancellationToken cancellationToken = default)
+    {
+        var coupon = await couponRepository.GetByIdAsync(couponId, cancellationToken);
+        if (coupon is null)
+            return (false, "Coupon not found.");
+
+        await couponRepository.DeleteAsync(coupon, cancellationToken);
+        return (true, null);
+    }
+
     public async Task<AdminOrderListViewModel> GetOrdersAsync(
         string? status,
         string? search = null,
@@ -833,6 +938,37 @@ public class AdminService(
             SubcategoryCount = category.Subcategories.Count,
             IsActive = category.IsActive
         };
+
+    private static AdminCouponRowViewModel MapCouponRow(Coupon coupon)
+    {
+        var usage = coupon.MaxUses.HasValue
+            ? $"{coupon.UsedCount} / {coupon.MaxUses}"
+            : $"{coupon.UsedCount} / ∞";
+
+        string validity;
+        if (coupon.StartsAt is null && coupon.EndsAt is null)
+            validity = "No expiry";
+        else if (coupon.StartsAt is not null && coupon.EndsAt is not null)
+            validity = $"{coupon.StartsAt:MMM d, yyyy} – {coupon.EndsAt:MMM d, yyyy}";
+        else if (coupon.StartsAt is not null)
+            validity = $"From {coupon.StartsAt:MMM d, yyyy}";
+        else
+            validity = $"Until {coupon.EndsAt:MMM d, yyyy}";
+
+        return new AdminCouponRowViewModel
+        {
+            CouponId = coupon.CouponID,
+            Code = coupon.Code,
+            Description = coupon.Description ?? "—",
+            DiscountLabel = CouponHelper.FormatDiscountLabel(coupon),
+            MinOrderDisplay = coupon.MinOrderAmount is > 0
+                ? FormatPrice(coupon.MinOrderAmount.Value)
+                : "—",
+            UsageDisplay = usage,
+            ValidityDisplay = validity,
+            IsActive = coupon.IsActive
+        };
+    }
 
     private static AdminOrderRowViewModel MapOrderRow(Order order) =>
         new()

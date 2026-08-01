@@ -1,0 +1,10 @@
+@model AdminCouponFormViewModel
+@{
+    ViewData["Title"] = "Edit Coupon";
+}
+
+<partial name="_CouponForm" model="Model" />
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

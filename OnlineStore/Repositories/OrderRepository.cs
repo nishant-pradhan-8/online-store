@@ -190,7 +190,7 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
             .ThenByDescending(o => o.OrderID)
             .ToListAsync(cancellationToken);
 
-    public async Task<Order> PlaceOrderAsync(Order order, CancellationToken cancellationToken = default)
+    public async Task<Order> PlaceOrderAsync(Order order, int? couponId = null, CancellationToken cancellationToken = default)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -206,6 +206,17 @@ public class OrderRepository(OnlineStoreDbContext context) : IOrderRepository
                     throw new InvalidOperationException($"Insufficient stock for SKU {variant.SKU}.");
 
                 variant.StockQuantity -= item.Quantity;
+            }
+
+            if (couponId is int id)
+            {
+                var coupon = await context.Coupons.FirstOrDefaultAsync(c => c.CouponID == id, cancellationToken)
+                    ?? throw new InvalidOperationException("Coupon was not found.");
+
+                if (coupon.MaxUses.HasValue && coupon.UsedCount >= coupon.MaxUses.Value)
+                    throw new InvalidOperationException("This coupon has reached its usage limit.");
+
+                coupon.UsedCount += 1;
             }
 
             context.Orders.Add(order);

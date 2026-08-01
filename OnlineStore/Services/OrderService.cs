@@ -9,10 +9,14 @@ public class OrderService(
     IOrderRepository orderRepository,
     ICartRepository cartRepository,
     IUserRepository userRepository,
+    ICouponRepository couponRepository,
     IConfiguration configuration,
     ILogger<OrderService> logger) : IOrderService
 {
-    public async Task<CheckoutViewModel?> GetCheckoutAsync(int userId, CancellationToken cancellationToken = default)
+    public async Task<CheckoutViewModel?> GetCheckoutAsync(
+        int userId,
+        string? couponCode = null,
+        CancellationToken cancellationToken = default)
     {
         var cartItems = await cartRepository.GetByUserIdAsync(userId, cancellationToken);
         if (cartItems.Count == 0)
@@ -22,19 +26,18 @@ public class OrderService(
         var mapped = cartItems.Select(CartService.MapItem).ToList();
         var subtotal = mapped.Sum(i => i.UnitPrice * i.Quantity);
         var shipping = CartService.ShippingCost;
-        var total = subtotal + shipping;
 
-        return new CheckoutViewModel
+        var model = new CheckoutViewModel
         {
             AddressLine1 = user?.Address ?? string.Empty,
             Items = mapped,
             Subtotal = subtotal,
             Shipping = shipping,
-            Total = total,
-            SubtotalDisplay = ProductMapper.FormatPrice(subtotal),
-            ShippingDisplay = ProductMapper.FormatPrice(shipping),
-            TotalDisplay = ProductMapper.FormatPrice(total)
+            CouponCode = CouponHelper.NormalizeCode(couponCode)
         };
+
+        await ApplyCouponToModelAsync(model, cancellationToken);
+        return model;
     }
 
     public async Task<(bool Success, int? OrderId, string? ErrorMessage)> PlaceOrderAsync(
@@ -71,7 +74,26 @@ public class OrderService(
             return (false, null, "Please enter a complete shipping address.");
 
         var subtotal = cartItems.Sum(c => c.ProductVariant.Product.Price * c.Quantity);
-        var total = subtotal + CartService.ShippingCost;
+        var shipping = CartService.ShippingCost;
+
+        Coupon? coupon = null;
+        var discount = 0m;
+        var normalizedCode = CouponHelper.NormalizeCode(model.CouponCode);
+
+        if (!string.IsNullOrWhiteSpace(normalizedCode))
+        {
+            var couponResult = await ValidateCouponAsync(normalizedCode, subtotal, cancellationToken);
+            if (!couponResult.Success || couponResult.Coupon is null)
+                return (false, null, couponResult.ErrorMessage ?? "Invalid coupon code.");
+
+            coupon = couponResult.Coupon;
+            discount = CouponHelper.CalculateDiscount(coupon, subtotal);
+        }
+
+        var total = subtotal - discount + shipping;
+        if (total < 0)
+            total = 0;
+
         var now = DateTime.UtcNow;
         var isCod = paymentMethod == PaymentMethodType.CashOnDelivery;
 
@@ -79,6 +101,8 @@ public class OrderService(
         {
             UserID = userId,
             TotalAmount = total,
+            CouponCode = coupon?.Code,
+            DiscountAmount = discount,
             Status = OrderStatusHelper.Pending,
             ShippingAddress = shippingAddress,
             OrderDate = now,
@@ -103,7 +127,7 @@ public class OrderService(
 
         try
         {
-            var placed = await orderRepository.PlaceOrderAsync(order, cancellationToken);
+            var placed = await orderRepository.PlaceOrderAsync(order, coupon?.CouponID, cancellationToken);
             await SendOrderConfirmationEmailAsync(userId, placed, cancellationToken);
             return (true, placed.OrderID, null);
         }
@@ -156,6 +180,80 @@ public class OrderService(
         return updated ? (true, null) : (false, "Order not found.");
     }
 
+    private async Task ApplyCouponToModelAsync(CheckoutViewModel model, CancellationToken cancellationToken)
+    {
+        var discount = 0m;
+        string? message = null;
+        var normalized = CouponHelper.NormalizeCode(model.CouponCode);
+
+        if (!string.IsNullOrWhiteSpace(normalized))
+        {
+            var result = await ValidateCouponAsync(normalized, model.Subtotal, cancellationToken);
+            if (result.Success && result.Coupon is not null)
+            {
+                discount = CouponHelper.CalculateDiscount(result.Coupon, model.Subtotal);
+                model.CouponCode = result.Coupon.Code;
+                message = $"Coupon {result.Coupon.Code} applied ({CouponHelper.FormatDiscountLabel(result.Coupon)}).";
+            }
+            else
+            {
+                model.CouponCode = normalized;
+                message = result.ErrorMessage ?? "Invalid coupon code.";
+            }
+        }
+        else
+        {
+            model.CouponCode = null;
+        }
+
+        var total = model.Subtotal - discount + model.Shipping;
+        if (total < 0)
+            total = 0;
+
+        model.DiscountAmount = discount;
+        model.Total = total;
+        model.SubtotalDisplay = ProductMapper.FormatPrice(model.Subtotal);
+        model.ShippingDisplay = ProductMapper.FormatPrice(model.Shipping);
+        model.DiscountDisplay = discount > 0 ? $"-{ProductMapper.FormatPrice(discount)}" : ProductMapper.FormatPrice(0);
+        model.TotalDisplay = ProductMapper.FormatPrice(total);
+        model.CouponMessage = message;
+    }
+
+    private async Task<(bool Success, Coupon? Coupon, string? ErrorMessage)> ValidateCouponAsync(
+        string code,
+        decimal subtotal,
+        CancellationToken cancellationToken)
+    {
+        var coupon = await couponRepository.GetByCodeAsync(code, cancellationToken);
+        if (coupon is null)
+            return (false, null, "Coupon code not found.");
+
+        if (!coupon.IsActive)
+            return (false, null, "This coupon is no longer active.");
+
+        var today = DateTime.UtcNow.Date;
+        if (coupon.StartsAt.HasValue && today < coupon.StartsAt.Value.Date)
+            return (false, null, "This coupon is not active yet.");
+
+        if (coupon.EndsAt.HasValue && today > coupon.EndsAt.Value.Date)
+            return (false, null, "This coupon has expired.");
+
+        if (coupon.MaxUses.HasValue && coupon.UsedCount >= coupon.MaxUses.Value)
+            return (false, null, "This coupon has reached its usage limit.");
+
+        if (coupon.MinOrderAmount.HasValue && subtotal < coupon.MinOrderAmount.Value)
+        {
+            return (false, null,
+                $"Minimum order of {ProductMapper.FormatPrice(coupon.MinOrderAmount.Value)} required for this coupon.");
+        }
+
+        var discount = CouponHelper.CalculateDiscount(coupon, subtotal);
+        if (discount <= 0)
+            return (false, null, "This coupon does not provide a discount for your cart.");
+
+        return (true, coupon, null);
+    }
+
     private async Task SendOrderConfirmationEmailAsync(
         int userId,
         Order order,
@@ -164,6 +262,10 @@ public class OrderService(
         var user = await userRepository.GetByIdAsync(userId);
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
             return;
+
+        var discountLine = order.DiscountAmount > 0
+            ? $"Discount ({order.CouponCode}): -{ProductMapper.FormatPrice(order.DiscountAmount)}\n"
+            : string.Empty;
 
         await SmtpMailHelper.SendAsync(
             configuration,
@@ -176,7 +278,7 @@ public class OrderService(
             Thank you for your order!
 
             Order Number: #{order.OrderID}
-            Total: {ProductMapper.FormatPrice(order.TotalAmount)}
+            {discountLine}Total: {ProductMapper.FormatPrice(order.TotalAmount)}
             Payment: {PaymentMethodHelper.ToDisplay(order.Payment?.PaymentMethod ?? PaymentMethodType.CashOnDelivery)}
             Shipping Address: {order.ShippingAddress}
 
@@ -199,6 +301,10 @@ public class OrderService(
             PaymentMethod = order.Payment is null
                 ? "—"
                 : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
+            CouponCode = order.CouponCode,
+            DiscountDisplay = order.DiscountAmount > 0
+                ? $"-{ProductMapper.FormatPrice(order.DiscountAmount)}"
+                : null,
             TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
             Items = order.OrderItems.Select(MapLineItem).ToList()
         };

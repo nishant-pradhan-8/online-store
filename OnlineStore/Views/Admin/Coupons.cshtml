@@ -1,0 +1,71 @@
+@model AdminCouponListViewModel
+@{
+    ViewData["Title"] = "Coupons";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h2 class="admin-page-header__title">Coupons</h2>
+        <p class="admin-page-header__subtitle">Create and manage discount codes for checkout.</p>
+    </div>
+    <a asp-action="CouponCreate" class="admin-btn admin-btn--primary">+ Add Coupon</a>
+</div>
+
+<div class="admin-card admin-card--table">
+    <div class="admin-card__body">
+        <div class="admin-table-wrap">
+            <table class="admin-table table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Discount</th>
+                        <th scope="col">Min. Order</th>
+                        <th scope="col">Usage</th>
+                        <th scope="col">Validity</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Coupons.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-muted">No coupons yet. Create one to get started.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var coupon in Model.Coupons)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@coupon.Code</strong>
+                                    <div class="small text-muted">@coupon.Description</div>
+                                </td>
+                                <td>@coupon.DiscountLabel</td>
+                                <td>@coupon.MinOrderDisplay</td>
+                                <td>@coupon.UsageDisplay</td>
+                                <td>@coupon.ValidityDisplay</td>
+                                <td>
+                                    <span class="admin-badge @(coupon.IsActive ? "admin-badge--active" : "admin-badge--inactive")">
+                                        @(coupon.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <a asp-action="CouponEdit" asp-route-id="@coupon.CouponId" class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                        <form asp-action="CouponDelete" asp-route-id="@coupon.CouponId" method="post" class="d-inline"
+                                              onsubmit="return confirm('Delete coupon @coupon.Code?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

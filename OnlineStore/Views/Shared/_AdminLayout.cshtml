@@ -57,6 +57,15 @@
                     </svg>
                     Categories
                 </a>
+                <a asp-controller="Admin" asp-action="Coupons"
+                   class="admin-sidebar__link @(currentAction is "Coupons" or "CouponCreate" or "CouponEdit" ? "is-active" : "")">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6" />
+                        <path d="M4 12c1.5 0 1.5 2 3 2s1.5-2 3-2 1.5 2 3 2 1.5-2 3-2 1.5 2 3 2" />
+                        <path d="M4 18h16" />
+                    </svg>
+                    Coupons
+                </a>
                 <a asp-controller="Admin" asp-action="Orders"
                    class="admin-sidebar__link @(currentAction == "Orders" ? "is-active" : "")">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">

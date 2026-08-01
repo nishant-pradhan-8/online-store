@@ -20,6 +20,6 @@ public interface IOrderRepository
     Task<Order?> GetByIdAsync(int orderId, CancellationToken cancellationToken = default);
     Task<Order?> GetByIdForUserAsync(int orderId, int userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
-    Task<Order> PlaceOrderAsync(Order order, CancellationToken cancellationToken = default);
+    Task<Order> PlaceOrderAsync(Order order, int? couponId = null, CancellationToken cancellationToken = default);
     Task<bool> UpdateStatusAsync(int orderId, string status, CancellationToken cancellationToken = default);
 }

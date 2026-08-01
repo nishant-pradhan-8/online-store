@@ -227,6 +227,77 @@ public class AdminController(IAdminService adminService) : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> Coupons(CancellationToken cancellationToken)
+    {
+        return View(await adminService.GetCouponsAsync(cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CouponCreate()
+    {
+        return View(await adminService.GetCouponFormAsync(null));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CouponEdit(int id, CancellationToken cancellationToken)
+    {
+        var model = await adminService.GetCouponFormAsync(id, cancellationToken);
+        if (model is null)
+        {
+            TempData["ErrorMessage"] = "Coupon not found.";
+            return RedirectToAction(nameof(Coupons));
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CouponCreate(AdminCouponFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await adminService.CreateCouponAsync(model, cancellationToken);
+        if (!result.Success)
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage;
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = $"Coupon \"{CouponHelper.NormalizeCode(model.Code)}\" created successfully.";
+        return RedirectToAction(nameof(Coupons));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CouponEdit(AdminCouponFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await adminService.UpdateCouponAsync(model, cancellationToken);
+        if (!result.Success)
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage;
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = $"Coupon \"{CouponHelper.NormalizeCode(model.Code)}\" updated successfully.";
+        return RedirectToAction(nameof(Coupons));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CouponDelete(int id, CancellationToken cancellationToken)
+    {
+        var result = await adminService.DeleteCouponAsync(id, cancellationToken);
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
+            result.Success ? "Coupon deleted successfully." : result.ErrorMessage;
+        return RedirectToAction(nameof(Coupons));
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Orders(string? status, string? q, CancellationToken cancellationToken)
     {
         return View(await adminService.GetOrdersAsync(status, q, cancellationToken));

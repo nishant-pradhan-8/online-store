@@ -544,6 +544,60 @@
   font-size: 12px;
 }
 
+.checkout-coupon {
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #eeeeee;
+}
+
+.checkout-coupon__label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checkout-coupon__row {
+  display: flex;
+  gap: 8px;
+}
+
+.checkout-coupon__input {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.checkout-coupon__apply {
+  flex-shrink: 0;
+  border: 1px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.checkout-coupon__apply:hover,
+.checkout-coupon__apply:focus {
+  background: var(--text);
+  color: #fff;
+  outline: none;
+}
+
+.checkout-coupon__message {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.checkout-coupon__message--ok {
+  color: #1f7a4d;
+}
+
 .checkout-totals {
   margin: 0;
   padding-top: 16px;
@@ -551,6 +605,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.checkout-totals__discount dt,
+.checkout-totals__discount dd {
+  color: #1f7a4d;
 }
 
 .checkout-totals > div {

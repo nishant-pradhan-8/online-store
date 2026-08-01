@@ -9,6 +9,8 @@ public class OrderConfirmationViewModel
     public string StatusDisplay { get; set; } = string.Empty;
     public string ShippingAddress { get; set; } = string.Empty;
     public string PaymentMethod { get; set; } = string.Empty;
+    public string? CouponCode { get; set; }
+    public string? DiscountDisplay { get; set; }
     public string TotalDisplay { get; set; } = string.Empty;
     public IReadOnlyList<OrderHistoryLineItemViewModel> Items { get; init; } = [];
 }

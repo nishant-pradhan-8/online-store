@@ -16,6 +16,12 @@ public class Order
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalAmount { get; set; }
 
+    [MaxLength(30)]
+    public string? CouponCode { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal DiscountAmount { get; set; }
+
     [Required]
     [MaxLength(20)]
     public string Status { get; set; } = string.Empty;

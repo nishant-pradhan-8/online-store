@@ -22,10 +22,20 @@ public class OnlineStoreDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<GeneralFeedback> GeneralFeedbacks => Set<GeneralFeedback>();
+    public DbSet<Coupon> Coupons => Set<Coupon>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Coupon>()
+            .HasIndex(c => c.Code)
+            .IsUnique();
+
+        modelBuilder.Entity<Coupon>()
+            .Property(c => c.DiscountType)
+            .HasConversion<string>()
+            .HasMaxLength(20);
 
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)

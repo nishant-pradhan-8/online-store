@@ -42,13 +42,21 @@ public class CheckoutViewModel : IValidatableObject
     /// <summary>Composed from structured shipping fields; persisted on the order.</summary>
     public string ShippingAddress { get; set; } = string.Empty;
 
+    [StringLength(30)]
+    [Display(Name = "Coupon Code")]
+    public string? CouponCode { get; set; }
+
     public IReadOnlyList<CartItemViewModel> Items { get; set; } = [];
     public decimal Subtotal { get; set; }
     public decimal Shipping { get; set; }
+    public decimal DiscountAmount { get; set; }
     public decimal Total { get; set; }
     public string SubtotalDisplay { get; set; } = string.Empty;
     public string ShippingDisplay { get; set; } = string.Empty;
+    public string DiscountDisplay { get; set; } = string.Empty;
     public string TotalDisplay { get; set; } = string.Empty;
+    public string? CouponMessage { get; set; }
+    public bool HasCouponApplied => DiscountAmount > 0;
 
     public IReadOnlyList<CheckoutPaymentOptionViewModel> PaymentOptions { get; init; } =
     [

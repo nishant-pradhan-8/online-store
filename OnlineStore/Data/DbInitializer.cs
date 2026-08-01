@@ -17,6 +17,46 @@ public static class DbInitializer
         await SeedProductsAsync(context);
         await SeedProductImagesAsync(context);
         await SeedAdminUserAsync(context);
+        await SeedCouponsAsync(context);
+    }
+
+    private static async Task SeedCouponsAsync(OnlineStoreDbContext context)
+    {
+        if (await context.Coupons.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        context.Coupons.AddRange(
+            new Coupon
+            {
+                Code = "WELCOME10",
+                Description = "10% off your first order subtotal",
+                DiscountType = CouponDiscountType.Percentage,
+                DiscountValue = 10m,
+                MinOrderAmount = 50m,
+                MaxUses = 100,
+                UsedCount = 0,
+                StartsAt = now.Date,
+                EndsAt = now.Date.AddMonths(6),
+                IsActive = true,
+                CreatedAt = now
+            },
+            new Coupon
+            {
+                Code = "SAVE50",
+                Description = "50 off orders over 200",
+                DiscountType = CouponDiscountType.FixedAmount,
+                DiscountValue = 50m,
+                MinOrderAmount = 200m,
+                MaxUses = null,
+                UsedCount = 0,
+                StartsAt = now.Date,
+                EndsAt = now.Date.AddMonths(3),
+                IsActive = true,
+                CreatedAt = now
+            });
+
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedCategoriesAsync(OnlineStoreDbContext context)

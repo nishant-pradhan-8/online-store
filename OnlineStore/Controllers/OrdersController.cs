@@ -13,7 +13,7 @@ public class OrdersController(IOrderService orderService) : Controller
     public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
     {
         var userId = SessionHelper.GetUserId(HttpContext)!.Value;
-        var model = await orderService.GetCheckoutAsync(userId, cancellationToken);
+        var model = await orderService.GetCheckoutAsync(userId, cancellationToken: cancellationToken);
 
         if (model is null)
         {
@@ -22,6 +22,14 @@ public class OrdersController(IOrderService orderService) : Controller
         }
 
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyCoupon(CheckoutViewModel model, CancellationToken cancellationToken)
+    {
+        var userId = SessionHelper.GetUserId(HttpContext)!.Value;
+        return await RedisplayCheckoutAsync(userId, model, cancellationToken, showCouponFeedback: true);
     }
 
     [HttpPost]
@@ -47,9 +55,10 @@ public class OrdersController(IOrderService orderService) : Controller
     private async Task<IActionResult> RedisplayCheckoutAsync(
         int userId,
         CheckoutViewModel model,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool showCouponFeedback = false)
     {
-        var checkout = await orderService.GetCheckoutAsync(userId, cancellationToken);
+        var checkout = await orderService.GetCheckoutAsync(userId, model.CouponCode, cancellationToken);
         if (checkout is null)
         {
             TempData["ErrorMessage"] = "Your cart is empty.";
@@ -59,11 +68,26 @@ public class OrdersController(IOrderService orderService) : Controller
         model.Items = checkout.Items;
         model.Subtotal = checkout.Subtotal;
         model.Shipping = checkout.Shipping;
+        model.DiscountAmount = checkout.DiscountAmount;
         model.Total = checkout.Total;
         model.SubtotalDisplay = checkout.SubtotalDisplay;
         model.ShippingDisplay = checkout.ShippingDisplay;
+        model.DiscountDisplay = checkout.DiscountDisplay;
         model.TotalDisplay = checkout.TotalDisplay;
-        return View(model);
+        model.CouponCode = checkout.CouponCode;
+        model.CouponMessage = checkout.CouponMessage;
+
+        if (showCouponFeedback)
+        {
+            if (model.HasCouponApplied)
+                TempData["SuccessMessage"] = model.CouponMessage;
+            else if (!string.IsNullOrWhiteSpace(model.CouponCode))
+                TempData["ErrorMessage"] = model.CouponMessage ?? "Invalid coupon code.";
+            else
+                TempData["ErrorMessage"] = "Enter a coupon code to apply.";
+        }
+
+        return View(nameof(Checkout), model);
     }
 
     [HttpGet]

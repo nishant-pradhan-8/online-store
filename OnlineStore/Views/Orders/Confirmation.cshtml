@@ -34,6 +34,13 @@
                     <dt>Payment</dt>
                     <dd>@Model.PaymentMethod</dd>
                 </div>
+                @if (!string.IsNullOrWhiteSpace(Model.DiscountDisplay))
+                {
+                    <div>
+                        <dt>Discount (@Model.CouponCode)</dt>
+                        <dd>@Model.DiscountDisplay</dd>
+                    </div>
+                }
                 <div>
                     <dt>Total</dt>
                     <dd>@Model.TotalDisplay</dd>
