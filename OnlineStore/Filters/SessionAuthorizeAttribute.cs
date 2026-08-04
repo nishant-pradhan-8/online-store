@@ -13,10 +13,11 @@ public class SessionAuthorizeAttribute : Attribute, IAuthorizationFilter
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         var httpContext = context.HttpContext;
+        var returnUrl = $"{httpContext.Request.Path}{httpContext.Request.QueryString}";
 
         if (!SessionHelper.IsAuthenticated(httpContext))
         {
-            context.Result = new RedirectToActionResult("Login", "Account", null);
+            context.Result = new RedirectToActionResult("Login", "Account", new { returnUrl });
             return;
         }
 
@@ -26,7 +27,7 @@ public class SessionAuthorizeAttribute : Attribute, IAuthorizationFilter
         var userRole = SessionHelper.GetUserRole(httpContext);
         if (userRole is null)
         {
-            context.Result = new RedirectToActionResult("Login", "Account", null);
+            context.Result = new RedirectToActionResult("Login", "Account", new { returnUrl });
             return;
         }
 
@@ -38,6 +39,6 @@ public class SessionAuthorizeAttribute : Attribute, IAuthorizationFilter
             .ToHashSet();
 
         if (!allowedRoles.Contains(userRole.Value))
-            context.Result = new RedirectToActionResult("Login", "Account", null);
+            context.Result = new RedirectToActionResult("Login", "Account", new { returnUrl });
     }
 }

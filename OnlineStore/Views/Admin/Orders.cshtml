@@ -69,7 +69,10 @@
                                 <td>@order.PaymentMethod</td>
                                 <td>@await Html.PartialAsync("_AdminOrderStatusBadge", order.Status)</td>
                                 <td>
-                                    <form asp-action="UpdateStatus" method="post" class="admin-status-form">
+                                    <form asp-controller="Admin"
+                                          asp-action="UpdateStatus"
+                                          method="post"
+                                          class="admin-status-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="orderId" value="@order.OrderId" />
                                         <input type="hidden" name="returnStatus" value="@Model.ActiveStatus" />

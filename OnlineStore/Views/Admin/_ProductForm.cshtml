@@ -92,7 +92,7 @@
             </div>
             <div class="admin-card__body admin-card__body--padded">
                 <p class="admin-form__hint">
-                    Up to 8 images. The first image is the cover. Color tags are optional — use Shared when a photo is not color-specific.
+                    Up to 8 images. The first image is the cover. Upload multiple times to add more — each new image can have its own color tag. Use Shared when a photo is not color-specific.
                 </p>
 
                 <div class="admin-media">
@@ -105,11 +105,12 @@
                                     </svg>
                                 </span>
                                 <span class="admin-media__dropzone-title">Drop images here or browse</span>
-                                <span class="admin-media__dropzone-hint">JPG, PNG, WEBP, or GIF · up to 8 total</span>
+                                <span class="admin-media__dropzone-hint">JPG, PNG, WEBP, or GIF · up to 8 total · adds to current selection</span>
                             </label>
                             <div class="admin-media__dropzone-bar">
-                                <label class="admin-media__dropzone-bar-label" asp-for="NewImageColor">Tag new uploads</label>
-                                <select asp-for="NewImageColor" class="form-select form-select-sm admin-media__dropzone-select">
+                                <label class="admin-media__dropzone-bar-label" for="product-new-image-default-color">Default tag for new uploads</label>
+                                <select id="product-new-image-default-color"
+                                        class="form-select form-select-sm admin-media__dropzone-select">
                                     <option value="">Shared gallery</option>
                                     @foreach (var color in Model.AvailableColors)
                                     {
@@ -124,7 +125,8 @@
                                type="file"
                                accept="image/jpeg,image/png,image/webp,image/gif"
                                multiple
-                               data-preview-target="product-image-grid" />
+                               data-preview-target="product-image-grid"
+                               data-max-images="8" />
                         <span asp-validation-for="NewImages" class="text-danger small"></span>
                     </div>
 

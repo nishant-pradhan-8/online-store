@@ -6,6 +6,12 @@
     {
         "search", "size", "category", "price", "color", "availability"
     };
+
+    var activeFilterCount = Model.Filters.Size.Count
+        + Model.Filters.Category.Count
+        + Model.Filters.Price.Count
+        + Model.Filters.Color.Count
+        + Model.Filters.Availability.Count;
 }
 
 @section Styles {
@@ -14,35 +20,55 @@
 
 <div class="products-page">
     <div class="products-page__layout">
-        <form method="get"
-              asp-controller="Products"
-              asp-action="Index"
-              id="products-filter-form">
-            @await Html.PartialAsync("_ProductFilters", Model)
-        </form>
-
         <div class="products-main">
-            <nav class="products-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Home</a>
-                <span aria-hidden="true">/</span>
-                <span aria-current="page">Products</span>
-            </nav>
+            <header class="products-main__header">
+                <nav class="products-breadcrumb" aria-label="Breadcrumb">
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">Products</span>
+                </nav>
 
-            <h1 class="products-main__title">Products</h1>
+                <h1 class="products-main__title">Products</h1>
 
-            <div class="products-search" role="search">
-                <svg class="products-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="M20 20L16 16" />
-                </svg>
-                <input class="products-search__input filter-input"
-                       type="search"
-                       name="search"
-                       form="products-filter-form"
-                       value="@Model.Filters.Search"
-                       placeholder="Search"
-                       aria-label="Search products" />
-            </div>
+                <div class="products-toolbar">
+                    <button type="button"
+                            class="products-filters-toggle"
+                            id="products-filters-toggle"
+                            aria-expanded="false"
+                            aria-controls="products-filters">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M4 4h16l-6 8v6l-4 2v-8L4 4z" />
+                        </svg>
+                        <span>Filters</span>
+                        @if (activeFilterCount > 0)
+                        {
+                            <span class="products-filters-toggle__count" aria-label="@activeFilterCount active filters">@activeFilterCount</span>
+                        }
+                    </button>
+
+                    <div class="products-search" role="search">
+                        <svg class="products-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="M20 20L16 16" />
+                        </svg>
+                        <input class="products-search__input filter-input"
+                               type="search"
+                               name="search"
+                               form="products-filter-form"
+                               value="@Model.Filters.Search"
+                               placeholder="Search"
+                               aria-label="Search products" />
+                    </div>
+                </div>
+            </header>
+
+            <form method="get"
+                  asp-controller="Products"
+                  asp-action="Index"
+                  id="products-filter-form"
+                  class="products-filters-form">
+                @await Html.PartialAsync("_ProductFilters", Model)
+            </form>
 
             @if (Model.Products.Count > 0)
             {

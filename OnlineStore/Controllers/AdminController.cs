@@ -310,6 +310,7 @@ public class AdminController(IAdminService adminService) : Controller
     }
 
     [HttpPost]
+    [Route("Admin/Orders/UpdateStatus")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(int orderId, string status, string? returnStatus, string? q, CancellationToken cancellationToken)
     {

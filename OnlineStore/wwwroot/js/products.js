@@ -104,30 +104,26 @@ const initFilterForm = () => {
 };
 
 const initMobileFilters = () => {
-  const layout = document.querySelector('.products-page__layout');
-  const filters = document.querySelector('.products-filters');
+  const filters = document.getElementById('products-filters');
+  const toggle = document.getElementById('products-filters-toggle');
 
-  if (!(layout instanceof HTMLElement) || !(filters instanceof HTMLElement)) return;
+  if (!(filters instanceof HTMLElement) || !(toggle instanceof HTMLButtonElement)) return;
 
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'products-filters-toggle';
-  toggle.setAttribute('aria-expanded', 'false');
-  toggle.setAttribute('aria-controls', 'products-filters');
-  toggle.innerHTML = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
-    Filters
-  `;
+  const desktopQuery = window.matchMedia('(min-width: 992px)');
 
-  filters.id = 'products-filters';
-  filters.classList.add('is-collapsed');
-  layout.insertBefore(toggle, filters);
+  const setOpen = (isOpen) => {
+    filters.classList.toggle('is-open', isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+  };
 
   toggle.addEventListener('click', () => {
-    const isOpen = filters.classList.toggle('is-collapsed') === false;
-    toggle.setAttribute('aria-expanded', String(isOpen));
+    if (desktopQuery.matches) return;
+    setOpen(!filters.classList.contains('is-open'));
+  });
+
+  // Keep panel closed when returning to mobile widths.
+  desktopQuery.addEventListener('change', (event) => {
+    if (!event.matches) setOpen(false);
   });
 };
 

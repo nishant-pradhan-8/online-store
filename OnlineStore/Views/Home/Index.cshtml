@@ -1,42 +1,20 @@
 @model HomeIndexViewModel
 @{
     ViewData["Title"] = "Home";
-
-    var heroSlides = new[]
-    {
-        new
-        {
-            Title = "Summer Collection.",
-            Description = "Discover refined silhouettes and breathable fabrics designed for the season ahead. Minimal forms, premium materials, everyday elegance.",
-            ImageUrl = "http://localhost:5206/images/hero/hero-banner-1.jpeg",
-            ImageAlt = "Woman in summer collection outfit"
-        },
-        new
-        {
-            Title = "New Arrivals.",
-            Description = "Explore the latest drops in tailored essentials and statement pieces curated for modern wardrobes.",
-            ImageUrl = "http://localhost:5206/images/hero/hero-banner-2.jpg",
-            ImageAlt = "Model showcasing new arrivals"
-        }
-    };
 }
 
 <!-- Hero -->
-<section class="hero-banner" aria-label="Featured collections">
-    <div class="hero-banner__track">
-        @for (var i = 0; i < heroSlides.Length; i++)
-        {
-            var slide = heroSlides[i];
-            <article class="hero-banner__slide@(i == 0 ? " hero-banner__slide--active" : "")" data-slide-index="@i">
-                <img class="hero-banner__image" src="@slide.ImageUrl" alt="@slide.ImageAlt" loading="@(i == 0 ? "eager" : "lazy")" />
-                <div class="hero-banner__overlay"></div>
-                <div class="hero-banner__content">
-                    <h1 class="hero-banner__title">@slide.Title</h1>
-                    <p class="hero-banner__text">@slide.Description</p>
-                    <a href="/Products" class="hero-banner__cta">Shop It Now <span aria-hidden="true">→</span></a>
-                </div>
-            </article>
-        }
+<section class="hero-banner" aria-label="Featured collection">
+    <img class="hero-banner__image"
+         src="~/images/hero/hero-banner-1.jpeg"
+         asp-append-version="true"
+         alt="Model showcasing new arrivals"
+         loading="eager" />
+    <div class="hero-banner__overlay"></div>
+    <div class="hero-banner__content">
+        <h1 class="hero-banner__title">New Arrivals.</h1>
+        <p class="hero-banner__text">Explore the latest drops in tailored essentials and statement pieces curated for modern wardrobes.</p>
+        <a href="/Products" class="hero-banner__cta">Shop It Now <span aria-hidden="true">→</span></a>
     </div>
 </section>
 

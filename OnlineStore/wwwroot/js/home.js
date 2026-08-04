@@ -30,62 +30,6 @@ const initCarousel = (rowSelector, prevSelector, nextSelector) => {
   next?.addEventListener('click', () => scrollRow(row, 'next'));
 };
 
-const initHeroBanner = () => {
-  const banner = document.querySelector('.hero-banner');
-  if (!(banner instanceof HTMLElement)) return;
-
-  const slides = [...banner.querySelectorAll('.hero-banner__slide')];
-  const prev = banner.querySelector('.hero-banner__nav--prev');
-  const next = banner.querySelector('.hero-banner__nav--next');
-
-  if (slides.length === 0) return;
-
-  let currentIndex = slides.findIndex((slide) => slide.classList.contains('hero-banner__slide--active'));
-  if (currentIndex < 0) currentIndex = 0;
-
-  const AUTO_SLIDE_MS = 5000;
-  let autoSlideTimer = null;
-
-  const showSlide = (index) => {
-    currentIndex = (index + slides.length) % slides.length;
-
-    slides.forEach((slide, i) => {
-      slide.classList.toggle('hero-banner__slide--active', i === currentIndex);
-    });
-  };
-
-  const startAutoSlide = () => {
-    if (slides.length <= 1) return;
-
-    stopAutoSlide();
-    autoSlideTimer = window.setInterval(() => {
-      showSlide(currentIndex + 1);
-    }, AUTO_SLIDE_MS);
-  };
-
-  const stopAutoSlide = () => {
-    if (autoSlideTimer !== null) {
-      window.clearInterval(autoSlideTimer);
-      autoSlideTimer = null;
-    }
-  };
-
-  const goToPrev = () => {
-    showSlide(currentIndex - 1);
-    startAutoSlide();
-  };
-
-  const goToNext = () => {
-    showSlide(currentIndex + 1);
-    startAutoSlide();
-  };
-
-  prev?.addEventListener('click', goToPrev);
-  next?.addEventListener('click', goToNext);
-
-  startAutoSlide();
-};
-
 const initMobileNav = () => {
   const menuBtn = document.querySelector('.menu-btn');
   const nav = document.querySelector('.main-nav');
@@ -111,7 +55,7 @@ const initWishlistBadge = () => {
   updateWishlistBadge();
   window.addEventListener('wishlist:changed', updateWishlistBadge);
   window.addEventListener('storage', (event) => {
-    if (event.key === 'xivqr-wishlist') updateWishlistBadge();
+    if (event.key === 'urban-attire-wishlist') updateWishlistBadge();
   });
 };
 
@@ -145,7 +89,6 @@ const initAccountMenu = () => {
 
 const initHomePage = () => {
   initCarousel('.product-row--new', '.carousel-btn--new-prev', '.carousel-btn--new-next');
-  initHeroBanner();
   initMobileNav();
   initAccountMenu();
   initWishlistBadge();

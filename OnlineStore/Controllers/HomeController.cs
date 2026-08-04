@@ -25,13 +25,8 @@ public class HomeController(IHomeService homeService) : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        TempData["SuccessMessage"] = "Thanks for subscribing — welcome to the XIV QR list.";
+        TempData["SuccessMessage"] = "Thanks for subscribing — welcome to the Urban Attire list.";
         return RedirectToAction(nameof(Index));
-    }
-
-    public IActionResult Privacy()
-    {
-        return View();
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

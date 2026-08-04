@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Urban Attire — User Manual &amp; Setup Guide</title>
+    <style>
+      :root {
+        --text: #111;
+        --muted: #555;
+        --border: #ddd;
+        --bg: #f7f7f7;
+        --accent: #1a1a1a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--text);
+        line-height: 1.55;
+        background: #fff;
+      }
+
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 48px 24px 80px;
+      }
+
+      h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin: 0 0 8px;
+      }
+
+      h2 {
+        font-size: 1.25rem;
+        margin: 40px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      h3 {
+        font-size: 1.05rem;
+        margin: 24px 0 8px;
+      }
+
+      p,
+      li {
+        color: var(--text);
+      }
+      .lead {
+        color: var(--muted);
+        margin: 0 0 28px;
+      }
+
+      ol,
+      ul {
+        padding-left: 1.35rem;
+      }
+      li {
+        margin: 6px 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 20px;
+        font-size: 0.95rem;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--bg);
+        font-weight: 700;
+      }
+
+      code,
+      pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88rem;
+      }
+
+      code {
+        background: var(--bg);
+        padding: 2px 6px;
+        border-radius: 3px;
+      }
+
+      pre {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 14px 16px;
+        overflow-x: auto;
+        border-radius: 4px;
+        line-height: 1.45;
+      }
+
+      .note {
+        background: var(--bg);
+        border-left: 3px solid var(--accent);
+        padding: 12px 14px;
+        margin: 16px 0;
+        font-size: 0.95rem;
+      }
+
+      .footer {
+        margin-top: 48px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>Urban Attire — User Manual</h1>
+      <p class="lead">
+        Online clothing shop built with ASP.NET Core MVC 10, Entity Framework
+        Core, and SQL Server. This document is for graders and developers.
+      </p>
+
+      <h2>1. Test Accounts</h2>
+      <p>
+        Login uses <strong>email + password</strong> (session-based
+        authentication). Open <code>/Account/Login</code> after the app is
+        running.
+      </p>
+
+      <h3>Admin (graders)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Email</td>
+            <td><code>admin@gmail.com</code></td>
+          </tr>
+          <tr>
+            <td>Password</td>
+            <td><code>Admin@123</code></td>
+          </tr>
+          <tr>
+            <td>Role</td>
+            <td>Admin</td>
+          </tr>
+          <tr>
+            <td>Admin area</td>
+            <td><code>/Admin/Dashboard</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Member (test customer)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Email</td>
+            <td><code>customer@gmail.com</code></td>
+          </tr>
+          <tr>
+            <td>Password</td>
+            <td><code>Customer@123</code></td>
+          </tr>
+          <tr>
+            <td>Role</td>
+            <td>Member</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        These accounts are created automatically by
+        <code>Data/DbInitializer.cs</code> on first run (when the matching email
+        does not already exist). You can also register a new member via
+        <code>/Account/Register</code>.
+      </div>
+
+      <h2>2. Setup &amp; Configuration Summary</h2>
+
+      <h3>2.1 Prerequisites — install these first</h3>
+      <p>
+        Before running the project, make sure the following are installed on
+        your machine:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Software</th>
+            <th>Required?</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>.NET 10 SDK</strong></td>
+            <td>Yes</td>
+            <td>
+              Download from
+              <a href="https://dotnet.microsoft.com/download/dotnet/10.0"
+                >dotnet.microsoft.com</a
+              >. Verify with <code>dotnet --version</code> (should report 10.x).
+            </td>
+          </tr>
+          <tr>
+            <td><strong>SQL Server</strong></td>
+            <td>Yes</td>
+            <td>
+              SQL Server 2019+ / SQL Server 2022, or Azure SQL edge via Docker.
+              The app expects a reachable instance (default port
+              <code>1433</code>).
+            </td>
+          </tr>
+          <tr>
+            <td><strong>IDE / editor</strong></td>
+            <td>Recommended</td>
+            <td>
+              Visual Studio 2022 (17.x+ with ASP.NET workload), VS Code with the
+              C# Dev Kit, or Cursor.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Docker Desktop</strong></td>
+            <td>Optional</td>
+            <td>
+              Only needed if you prefer running SQL Server in a container
+              instead of a local SQL Server install. See section 2.2.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        NuGet packages (Entity Framework Core, etc.) are restored automatically
+        by
+        <code>dotnet restore</code> / <code>dotnet run</code> — you do not
+        install those separately.
+      </div>
+
+      <h3>2.2 Optional — SQL Server with Docker</h3>
+      <pre>
+docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=YourStrong(!)Password" \
+  -p 1433:1433 --name clothing_store \
+  -d mcr.microsoft.com/mssql/server:2022-latest</pre
+      >
+
+      <h3>2.3 Restore NuGet packages</h3>
+      <pre>
+cd OnlineStore
+dotnet restore</pre
+      >
+
+      <h3>2.4 Connection string</h3>
+      <p>
+        Prefer <strong>User Secrets</strong> in development (never commit real
+        passwords). From the <code>OnlineStore</code> folder:
+      </p>
+      <pre>
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
+  "Server=localhost,1433;Database=online_store;User Id=sa;Password=YourStrong(!)Password;TrustServerCertificate=True;"</pre
+      >
+      <p>
+        Alternatively, copy <code>appsettings.Development.json.example</code> to
+        <code>appsettings.Development.json</code> (gitignored) and fill in your
+        values. The committed <code>appsettings.json</code> contains
+        placeholders only.
+      </p>
+
+      <h3>2.5 SMTP (optional — order confirmation email)</h3>
+      <p>
+        Set SMTP credentials via User Secrets (recommended) or environment
+        variables:
+      </p>
+      <pre>
+dotnet user-secrets set "Smtp:Username" "your-mailtrap-username"
+dotnet user-secrets set "Smtp:Password" "your-mailtrap-password"</pre
+      >
+      <p>
+        Non-secret SMTP settings (<code>Host</code>, <code>Port</code>) live in
+        <code>appsettings.json</code>. If SMTP is missing or unreachable, orders
+        still complete; email sending is skipped/logged.
+      </p>
+
+      <h3>2.6 Database migrations</h3>
+      <p>
+        On startup, the app calls <code>DbInitializer.InitializeAsync</code>,
+        which runs <code>MigrateAsync()</code> and seeds sample data. You can
+        also apply migrations manually:
+      </p>
+      <pre>
+cd OnlineStore
+dotnet ef database update</pre
+      >
+
+      <h3>2.7 Run the application</h3>
+      <pre>
+cd OnlineStore
+dotnet run</pre
+      >
+      <p>Default URLs (see <code>Properties/launchSettings.json</code>):</p>
+      <ul>
+        <li>HTTP: <code>http://localhost:5206</code></li>
+        <li>HTTPS: <code>https://localhost:7049</code></li>
+      </ul>
+      <p>Or open the project in Visual Studio / VS Code and press Run / F5.</p>
+
+      <h2>3. Quick Feature Map (for testing)</h2>
+      <ul>
+        <li>
+          <strong>Public:</strong> Home, Products browse/search, Product detail,
+          General feedback
+        </li>
+        <li>
+          <strong>Member:</strong> Cart, Checkout (coupons), Orders
+          history/status, Profile, Wishlist, Reviews
+        </li>
+        <li>
+          <strong>Admin:</strong> Dashboard, Users, Products, Categories,
+          Coupons, Orders, Payments
+        </li>
+      </ul>
+
+      <h3>Demo coupon codes (seeded)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Offer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>WELCOME10</code></td>
+            <td>10% off (min. order 50)</td>
+          </tr>
+          <tr>
+            <td><code>SAVE50</code></td>
+            <td>50 off (min. order 200)</td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

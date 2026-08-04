@@ -53,6 +53,11 @@ app.UseSession();
 app.MapStaticAssets();
 
 app.MapControllerRoute(
+    name: "feedbackSubmit",
+    pattern: "Feedback/Submit/{orderId:int}/{productId:int}",
+    defaults: new { controller = "Feedback", action = "Submit" });
+
+app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();

@@ -115,7 +115,7 @@ public class FeedbackService(
             configuration,
             logger,
             adminEmail,
-            $"XIV QR Visitor Feedback from {model.Name.Trim()}",
+            $"Urban Attire Visitor Feedback from {model.Name.Trim()}",
             $"""
             New visitor feedback received.
 

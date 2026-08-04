@@ -34,7 +34,7 @@ public static class SmtpMailHelper
         {
             var port = int.TryParse(configuration["Smtp:Port"], out var parsedPort) ? parsedPort : 587;
             var fromAddress = configuration["Smtp:From"] ?? "hello@demomailtrap.co";
-            var fromName = configuration["Smtp:FromName"] ?? "XIV QR";
+            var fromName = configuration["Smtp:FromName"] ?? "Urban Attire";
 
             using var message = new MailMessage
             {

@@ -21,7 +21,7 @@ public class FeedbackController(IFeedbackService feedbackService) : Controller
             return LocalRedirect($"/Products/Detail/{productId}#reviews");
         }
 
-        return LocalRedirect($"/Products/Detail/{productId}#reviews");
+        return View(result.Model);
     }
 
     [HttpPost]
@@ -31,18 +31,30 @@ public class FeedbackController(IFeedbackService feedbackService) : Controller
     {
         var userId = SessionHelper.GetUserId(HttpContext)!.Value;
         var detailUrl = ResolveProductDetailUrl(model);
+        var returnToDetail = IsProductDetailReturnUrl(model.ReturnUrl);
 
         if (!ModelState.IsValid)
         {
-            TempData["ErrorMessage"] = "Please select a rating and check your comment.";
-            return LocalRedirect(detailUrl);
+            if (returnToDetail)
+            {
+                TempData["ErrorMessage"] = "Please select a rating and check your comment.";
+                return LocalRedirect(detailUrl);
+            }
+
+            return View(model);
         }
 
         var result = await feedbackService.SubmitProductFeedbackAsync(userId, model, cancellationToken);
         if (!result.Success || result.ProductId is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to submit feedback.";
-            return LocalRedirect(detailUrl);
+            if (returnToDetail)
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to submit feedback.";
+                return LocalRedirect(detailUrl);
+            }
+
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Unable to submit feedback.");
+            return View(model);
         }
 
         TempData["SuccessMessage"] = "Thank you for your review.";
@@ -116,12 +128,15 @@ public class FeedbackController(IFeedbackService feedbackService) : Controller
         return RedirectToAction(nameof(General));
     }
 
+    private static bool IsProductDetailReturnUrl(string? returnUrl) =>
+        !string.IsNullOrWhiteSpace(returnUrl)
+        && returnUrl.StartsWith("/Products/Detail/", StringComparison.OrdinalIgnoreCase);
+
     private static string ResolveProductDetailUrl(ProductFeedbackSubmitViewModel model)
     {
-        if (!string.IsNullOrWhiteSpace(model.ReturnUrl)
-            && model.ReturnUrl.StartsWith("/Products/Detail/", StringComparison.OrdinalIgnoreCase))
+        if (IsProductDetailReturnUrl(model.ReturnUrl))
         {
-            return model.ReturnUrl.Contains('#', StringComparison.Ordinal)
+            return model.ReturnUrl!.Contains('#', StringComparison.Ordinal)
                 ? model.ReturnUrl
                 : model.ReturnUrl + "#reviews";
         }

@@ -271,7 +271,7 @@ public class OrderService(
             configuration,
             logger,
             user.Email,
-            $"XIV QR Order Confirmation #{order.OrderID}",
+            $"Urban Attire Order Confirmation #{order.OrderID}",
             $"""
             Hi {user.FullName},
 
@@ -284,7 +284,7 @@ public class OrderService(
 
             You can track your order status anytime from your account.
 
-            — XIV QR
+            — Urban Attire
             """,
             cancellationToken);
     }

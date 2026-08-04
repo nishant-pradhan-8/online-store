@@ -1,4 +1,4 @@
-export const WISHLIST_STORAGE_KEY = 'xivqr-wishlist';
+export const WISHLIST_STORAGE_KEY = 'urban-attire-wishlist';
 
 /** @returns {number[]} */
 export const getWishlistIds = () => {

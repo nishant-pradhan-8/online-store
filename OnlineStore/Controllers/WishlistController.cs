@@ -9,7 +9,7 @@ public class WishlistController(IProductService productService) : Controller
     [HttpGet]
     public IActionResult Index()
     {
-        ViewData["Title"] = "Favourites";
+        ViewData["Title"] = "Wishlist";
         return View(new WishlistViewModel());
     }
 

@@ -302,7 +302,24 @@ public class ProductRepository(OnlineStoreDbContext context) : IProductRepositor
     public Task<int> CountLowStockVariantsAsync(int threshold, CancellationToken cancellationToken = default) =>
         context.ProductVariants
             .AsNoTracking()
-            .CountAsync(v => v.StockQuantity > 0 && v.StockQuantity <= threshold, cancellationToken);
+            .CountAsync(
+                v => v.Product.IsActive && v.StockQuantity > 0 && v.StockQuantity <= threshold,
+                cancellationToken);
+
+    public async Task<IReadOnlyList<ProductVariant>> GetLowStockVariantsAsync(
+        int threshold,
+        int take,
+        CancellationToken cancellationToken = default) =>
+        await context.ProductVariants
+            .AsNoTracking()
+            .Include(v => v.Product)
+            .Where(v => v.Product.IsActive && v.StockQuantity > 0 && v.StockQuantity <= threshold)
+            .OrderBy(v => v.StockQuantity)
+            .ThenBy(v => v.Product.ProductName)
+            .ThenBy(v => v.Size)
+            .ThenBy(v => v.Color)
+            .Take(take)
+            .ToListAsync(cancellationToken);
 
     public Task<ProductVariant?> GetVariantByIdAsync(int variantId, CancellationToken cancellationToken = default) =>
         context.ProductVariants

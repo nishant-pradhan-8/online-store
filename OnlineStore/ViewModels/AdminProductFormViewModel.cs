@@ -35,9 +35,8 @@ public class AdminProductFormViewModel
     [Display(Name = "Product Images")]
     public List<IFormFile>? NewImages { get; set; }
 
-    [Display(Name = "Color for new images")]
-    [StringLength(50)]
-    public string? NewImageColor { get; set; }
+    /// <summary>Per-new-image color tags, indexed to match <see cref="NewImages"/> order.</summary>
+    public List<string?> NewImageColors { get; set; } = [];
 
     public List<int> RemoveImageIds { get; set; } = [];
 

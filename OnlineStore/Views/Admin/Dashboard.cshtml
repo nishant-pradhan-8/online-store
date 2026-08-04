@@ -115,8 +115,9 @@
 </div>
 
 <div class="admin-card admin-card--table mt-4">
-    <div class="admin-card__toolbar">
-        <a asp-action="Orders" asp-route-status="Pending" class="admin-btn admin-btn--outline admin-btn--sm">View All</a>
+    <div class="admin-card__header">
+        <h2 class="admin-card__title">Recent Orders</h2>
+        <a asp-action="Orders" class="admin-btn admin-btn--outline admin-btn--sm">View All</a>
     </div>
     <div class="admin-card__body">
         @if (Model.RecentOrders.Count > 0)
@@ -150,6 +151,66 @@
         else
         {
             <p class="admin-empty">No recent orders.</p>
+        }
+    </div>
+</div>
+
+<div class="admin-card admin-card--table mt-4">
+    <div class="admin-card__header">
+        <div>
+            <h2 class="admin-card__title">Low Stock Alerts</h2>
+            <p class="admin-card__subtitle mb-0">Active variants with stock of @Model.LowStockThreshold or less.</p>
+        </div>
+        <a asp-action="Products" class="admin-btn admin-btn--outline admin-btn--sm">View Products</a>
+    </div>
+    <div class="admin-card__body">
+        @if (Model.LowStockItems.Count > 0)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">SKU</th>
+                            <th scope="col">Size</th>
+                            <th scope="col">Color</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.LowStockItems)
+                        {
+                            <tr>
+                                <td><strong>@item.ProductName</strong></td>
+                                <td>@item.Sku</td>
+                                <td>@item.Size</td>
+                                <td>@item.Color</td>
+                                <td>
+                                    <span class="admin-stock-badge @(item.StockQuantity <= 3 ? "admin-stock-badge--critical" : "admin-stock-badge--low")">
+                                        @item.StockQuantity
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="ProductEdit"
+                                       asp-route-id="@item.ProductId"
+                                       class="admin-btn admin-btn--outline admin-btn--sm">Edit</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.LowStockAlerts > Model.LowStockItems.Count)
+            {
+                <p class="admin-card__footnote mt-3 mb-0">
+                    Showing @Model.LowStockItems.Count of @Model.LowStockAlerts low-stock variants.
+                </p>
+            }
+        }
+        else
+        {
+            <p class="admin-empty">No low-stock variants right now.</p>
         }
     </div>
 </div>

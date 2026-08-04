@@ -66,7 +66,7 @@ public class AccountController(IAuthService authService) : Controller
 
         SignInUser(result.User);
 
-        TempData["SuccessMessage"] = "Welcome to XIV QR! Your account has been created.";
+        TempData["SuccessMessage"] = "Welcome to Urban Attire! Your account has been created.";
         return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 

@@ -1,4 +1,4 @@
-export const RECENTLY_VIEWED_STORAGE_KEY = 'xivqr-recently-viewed';
+export const RECENTLY_VIEWED_STORAGE_KEY = 'urban-attire-recently-viewed';
 export const RECENTLY_VIEWED_MAX = 8;
 
 /** @returns {number[]} */

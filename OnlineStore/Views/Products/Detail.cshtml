@@ -167,6 +167,59 @@
                 <a asp-controller="Orders" asp-action="History">View your orders</a>
             </p>
         }
+        else if (Model.CanWriteReview && Model.ReviewForm is not null)
+        {
+            var form = Model.ReviewForm;
+            <form asp-controller="Feedback"
+                  asp-action="Submit"
+                  method="post"
+                  class="product-reviews__composer"
+                  aria-label="Write a review">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="OrderId" value="@form.OrderId" />
+                <input type="hidden" name="ProductId" value="@form.ProductId" />
+                <input type="hidden" name="ProductName" value="@form.ProductName" />
+                <input type="hidden" name="OrderNumber" value="@form.OrderNumber" />
+                <input type="hidden" name="ReturnUrl" value="@(form.ReturnUrl ?? $"/Products/Detail/{Model.ProductId}#reviews")" />
+
+                <p class="product-reviews__composer-label">Write a review for order @form.OrderNumber</p>
+                <div class="product-reviews__composer-row">
+                    <span class="product-reviews__avatar" aria-hidden="true">★</span>
+                    <div class="product-reviews__composer-fields">
+                        <fieldset class="feedback-rating product-reviews__rating">
+                            <legend class="sr-only">Rating</legend>
+                            <div class="feedback-rating__options" role="radiogroup" aria-label="Star rating">
+                                @for (var star = 5; star >= 1; star--)
+                                {
+                                    <input type="radio"
+                                           name="Rating"
+                                           value="@star"
+                                           id="create-rating-@star"
+                                           class="feedback-rating__input"
+                                           required />
+                                    <label for="create-rating-@star" class="feedback-rating__label" title="@star star@(star == 1 ? "" : "s")">
+                                        <span class="sr-only">@star stars</span>
+                                        ★
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <label class="sr-only" for="create-comment">Comment</label>
+                        <textarea id="create-comment"
+                                  name="Comment"
+                                  rows="3"
+                                  class="feedback-input product-reviews__textarea"
+                                  maxlength="2000"
+                                  placeholder="Share your thoughts about fit, quality, and style."></textarea>
+
+                        <div class="product-reviews__composer-actions">
+                            <button type="submit" class="feedback-submit">Submit Review</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        }
 
         @if (Model.Reviews.Count > 0)
         {
@@ -269,10 +322,7 @@
                 }
             </ul>
         }
-        else
-        {
-            <p class="product-reviews__empty">No comments yet. Be the first to share your thoughts.</p>
-        }
+      
     </section>
 
     @if (Model.RelatedProducts.Count > 0)

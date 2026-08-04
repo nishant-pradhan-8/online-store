@@ -17,6 +17,7 @@ public class AdminService(
 {
     private const int LowStockThreshold = 10;
     private const int RecentOrderCount = 5;
+    private const int LowStockItemCount = 20;
     private const int TopProductCount = 5;
 
     private static readonly string[] DefaultSizes = ["XS", "S", "M", "L", "XL", "2X"];
@@ -37,6 +38,10 @@ public class AdminService(
         var totalUsers = await userRepository.CountAsync(cancellationToken);
         var totalProducts = await productRepository.CountAsync(cancellationToken);
         var lowStockAlerts = await productRepository.CountLowStockVariantsAsync(LowStockThreshold, cancellationToken);
+        var lowStockItems = await productRepository.GetLowStockVariantsAsync(
+            LowStockThreshold,
+            LowStockItemCount,
+            cancellationToken);
         var statusCounts = await orderRepository.GetOrderCountsByStatusAsync(Statuses, cancellationToken);
         var topProducts = await orderRepository.GetTopProductsByQuantityAsync(TopProductCount, cancellationToken);
         var categoryRevenue = await orderRepository.GetRevenueByTopLevelCategoryAsync(cancellationToken);
@@ -83,6 +88,7 @@ public class AdminService(
             TotalUsers = totalUsers,
             TotalProducts = totalProducts,
             LowStockAlerts = lowStockAlerts,
+            LowStockThreshold = LowStockThreshold,
             Period = normalizedPeriod,
             SalesChartTitle = GetSalesChartTitle(normalizedPeriod),
             DailyRevenueChart = salesOverTimeChart,
@@ -103,7 +109,16 @@ public class AdminService(
                     .Select(name => categoryRevenueLookup.GetValueOrDefault(name, 0m))
                     .ToList()
             },
-            RecentOrders = recentOrders.Select(MapRecentOrder).ToList()
+            RecentOrders = recentOrders.Select(MapRecentOrder).ToList(),
+            LowStockItems = lowStockItems.Select(v => new AdminLowStockItemViewModel
+            {
+                ProductId = v.ProductID,
+                ProductName = v.Product.ProductName,
+                Sku = v.SKU,
+                Size = v.Size,
+                Color = v.Color,
+                StockQuantity = v.StockQuantity
+            }).ToList()
         };
     }
 
@@ -320,7 +335,6 @@ public class AdminService(
             savedPaths.Add(path);
         }
 
-        var newImageColor = NormalizeImageColor(model.NewImageColor);
         var productName = model.ProductName.Trim();
         var product = new Product
         {
@@ -336,7 +350,7 @@ public class AdminService(
                 ImageURL = path,
                 SortOrder = index,
                 IsPrimary = index == 0,
-                Color = newImageColor
+                Color = GetNewImageColor(model.NewImageColors, index)
             }).ToList(),
             ProductVariants = variants.Select((row, index) => new ProductVariant
             {
@@ -396,10 +410,9 @@ public class AdminService(
             ? 0
             : product.ProductImages.Max(i => i.SortOrder) + 1;
 
-        var newImageColor = NormalizeImageColor(model.NewImageColor);
-        foreach (var file in newFiles)
+        for (var i = 0; i < newFiles.Count; i++)
         {
-            var path = await ProductImageStorage.SaveAsync(file, environment, cancellationToken);
+            var path = await ProductImageStorage.SaveAsync(newFiles[i], environment, cancellationToken);
             if (path is null)
                 return (false, "One or more images use an unsupported file type. Use JPG, PNG, WEBP, or GIF.");
 
@@ -408,7 +421,7 @@ public class AdminService(
                 ImageURL = path,
                 SortOrder = nextSort++,
                 IsPrimary = false,
-                Color = newImageColor
+                Color = GetNewImageColor(model.NewImageColors, i)
             });
         }
 
@@ -585,6 +598,14 @@ public class AdminService(
 
     private static string? NormalizeImageColor(string? color) =>
         string.IsNullOrWhiteSpace(color) ? null : color.Trim();
+
+    private static string? GetNewImageColor(List<string?>? colors, int index)
+    {
+        if (colors is null || index < 0 || index >= colors.Count)
+            return null;
+
+        return NormalizeImageColor(colors[index]);
+    }
 
     public async Task<(bool Success, string? ErrorMessage)> DeleteProductAsync(
         int productId,

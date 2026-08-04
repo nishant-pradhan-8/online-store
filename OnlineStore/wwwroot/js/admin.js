@@ -301,10 +301,19 @@ function initImagePreviews() {
   const previewId = input.dataset.previewTarget;
   const grid = previewId ? document.getElementById(previewId) : null;
   const dropzone = document.getElementById('product-image-dropzone');
+  const defaultColorSelect = document.getElementById('product-new-image-default-color');
   if (!(grid instanceof HTMLElement)) return;
 
-  /** @type {{ file: File, url: string }[]} */
+  const maxImages = Number.parseInt(input.dataset.maxImages ?? '8', 10) || 8;
+
+  /** @type {{ file: File, url: string, color: string }[]} */
   let selected = [];
+
+  const getExistingCount = () =>
+    grid.querySelectorAll('.admin-media-card:not(.admin-media-card--preview)').length;
+
+  const getDefaultColor = () =>
+    defaultColorSelect instanceof HTMLSelectElement ? defaultColorSelect.value : '';
 
   const syncInputFiles = () => {
     const transfer = new DataTransfer();
@@ -316,11 +325,38 @@ function initImagePreviews() {
     grid.hidden = grid.querySelector('.admin-media-card') === null;
   };
 
-  const clearPreviews = () => {
-    selected.forEach(({ url }) => URL.revokeObjectURL(url));
-    selected = [];
-    grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
-    updateGridVisibility();
+  const isSameFile = (a, b) =>
+    a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+  const createColorSelect = (index, selectedColor) => {
+    const select = document.createElement('select');
+    select.name = `NewImageColors[${index}]`;
+    select.className = 'form-select form-select-sm';
+    select.setAttribute('aria-label', `Color tag for new image ${index + 1}`);
+
+    const shared = document.createElement('option');
+    shared.value = '';
+    shared.textContent = 'Shared';
+    select.append(shared);
+
+    if (defaultColorSelect instanceof HTMLSelectElement) {
+      Array.from(defaultColorSelect.options).forEach((option) => {
+        if (!option.value) return;
+        const copy = document.createElement('option');
+        copy.value = option.value;
+        copy.textContent = option.textContent;
+        select.append(copy);
+      });
+    }
+
+    select.value = selectedColor;
+    select.addEventListener('change', () => {
+      if (selected[index]) {
+        selected[index].color = select.value;
+      }
+    });
+
+    return select;
   };
 
   const removePreviewAt = (index) => {
@@ -336,7 +372,7 @@ function initImagePreviews() {
   const renderPreviews = () => {
     grid.querySelectorAll('.admin-media-card--preview').forEach((card) => card.remove());
 
-    selected.forEach(({ file, url }, index) => {
+    selected.forEach(({ file, url, color }, index) => {
       const card = document.createElement('article');
       card.className = 'admin-media-card admin-media-card--preview';
 
@@ -360,38 +396,72 @@ function initImagePreviews() {
       removeBtn.textContent = '×';
       removeBtn.addEventListener('click', () => removePreviewAt(index));
 
+      const body = document.createElement('div');
+      body.className = 'admin-media-card__body';
+
+      const label = document.createElement('label');
+      label.className = 'admin-media-card__label';
+      label.textContent = 'Color tag';
+
+      const select = createColorSelect(index, color);
+      label.setAttribute('for', `new-image-color-${index}`);
+      select.id = `new-image-color-${index}`;
+
       const name = document.createElement('span');
       name.className = 'admin-media-card__name';
       name.textContent = file.name;
       name.title = file.name;
 
       preview.append(img, badge, removeBtn);
-      card.append(preview, name);
+      body.append(label, select, name);
+      card.append(preview, body);
       grid.append(card);
     });
 
     updateGridVisibility();
   };
 
-  const applyFiles = (fileList) => {
-    clearPreviews();
-
-    const files = Array.from(fileList ?? []).filter((file) => file.type.startsWith('image/'));
-    if (files.length === 0) {
+  const appendFiles = (fileList) => {
+    const incoming = Array.from(fileList ?? []).filter((file) => file.type.startsWith('image/'));
+    if (incoming.length === 0) {
       syncInputFiles();
       return;
     }
 
-    selected = files.map((file) => ({
-      file,
-      url: URL.createObjectURL(file)
-    }));
+    const slotsLeft = Math.max(0, maxImages - getExistingCount() - selected.length);
+    if (slotsLeft === 0) {
+      window.alert(`You can keep up to ${maxImages} images per product.`);
+      syncInputFiles();
+      return;
+    }
+
+    const defaultColor = getDefaultColor();
+    let added = 0;
+
+    for (const file of incoming) {
+      if (added >= slotsLeft) break;
+      if (selected.some((item) => isSameFile(item.file, file))) continue;
+
+      selected.push({
+        file,
+        url: URL.createObjectURL(file),
+        color: defaultColor
+      });
+      added += 1;
+    }
+
+    if (incoming.length > added && added === slotsLeft) {
+      window.alert(`Only ${slotsLeft} more image(s) can be added (max ${maxImages}).`);
+    }
 
     syncInputFiles();
     renderPreviews();
   };
 
-  input.addEventListener('change', () => applyFiles(input.files));
+  input.addEventListener('change', () => {
+    const picked = Array.from(input.files ?? []);
+    appendFiles(picked);
+  });
 
   if (dropzone instanceof HTMLElement) {
     let dragDepth = 0;
@@ -425,7 +495,7 @@ function initImagePreviews() {
 
       const files = event.dataTransfer?.files;
       if (files?.length) {
-        applyFiles(files);
+        appendFiles(files);
       }
     });
   }

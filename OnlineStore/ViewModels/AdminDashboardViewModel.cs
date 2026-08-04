@@ -12,6 +12,8 @@ public class AdminDashboardViewModel
     public string Period { get; set; } = "7";
     public string SalesChartTitle { get; set; } = string.Empty;
     public IReadOnlyList<AdminRecentOrderViewModel> RecentOrders { get; init; } = [];
+    public IReadOnlyList<AdminLowStockItemViewModel> LowStockItems { get; init; } = [];
+    public int LowStockThreshold { get; set; }
 
     public AdminChartDecimalSeriesViewModel DailyRevenueChart { get; init; } = new();
     public AdminChartIntSeriesViewModel OrderStatusChart { get; init; } = new();
@@ -39,4 +41,14 @@ public class AdminRecentOrderViewModel
     public string TotalDisplay { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string OrderDateDisplay { get; set; } = string.Empty;
+}
+
+public class AdminLowStockItemViewModel
+{
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public string Size { get; set; } = string.Empty;
+    public string Color { get; set; } = string.Empty;
+    public int StockQuantity { get; set; }
 }

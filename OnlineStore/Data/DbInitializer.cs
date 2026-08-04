@@ -15,8 +15,8 @@ public static class DbInitializer
 
         await SeedCategoriesAsync(context);
         await SeedProductsAsync(context);
-        await SeedProductImagesAsync(context);
         await SeedAdminUserAsync(context);
+        await SeedMemberUserAsync(context);
         await SeedCouponsAsync(context);
     }
 
@@ -133,7 +133,7 @@ public static class DbInitializer
                 "Abstract Print Shirt",
                 "Relaxed-fit shirt. Camp collar and short sleeves. Button-up front.",
                 99m,
-                "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&h=800&fit=crop",
+                "/images/products/abstract-print-shirt.jpg",
                 createdAt,
                 [("Black", ["M", "L", "XL"]), ("White", ["M", "L"]), ("Mint", ["M", "L"])]),
 
@@ -142,7 +142,7 @@ public static class DbInitializer
                 "Basic Slim Fit T-Shirt",
                 "Relaxed-fit tee. Crew neck and short sleeves. Soft cotton fabric.",
                 199m,
-                "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&h=800&fit=crop",
+                "/images/products/basic-slim-fit-tshirt.jpg",
                 createdAt,
                 [("White", ["S", "M", "L", "XL"]), ("Grey", ["M", "L"]), ("Black", ["M", "L", "XL"])]),
 
@@ -151,7 +151,7 @@ public static class DbInitializer
                 "Full Sleeve Zipper",
                 "Full sleeve design with front zipper. Regular fit and breathable cotton.",
                 199m,
-                "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&h=800&fit=crop",
+                "/images/products/full-sleeve-zipper.jpg",
                 createdAt,
                 [("Black", ["M", "L", "XL"]), ("Navy", ["M", "L"])]),
 
@@ -160,7 +160,7 @@ public static class DbInitializer
                 "Basic Heavy Weight T-Shirt",
                 "Heavy weight cotton tee. Dropped shoulders and relaxed silhouette.",
                 199m,
-                "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600&h=800&fit=crop",
+                "/images/products/basic-heavy-weight-tshirt.jpg",
                 createdAt,
                 [("Beige", ["M", "L", "XL"]), ("Black", ["M", "L"])]),
 
@@ -169,7 +169,7 @@ public static class DbInitializer
                 "Relaxed Fit Chinos",
                 "Classic chino trousers with a relaxed fit and clean tapered leg.",
                 149m,
-                "https://images.unsplash.com/photo-1473966968603-faa1b0284bfa?w=600&h=800&fit=crop",
+                "/images/products/relaxed-fit-chinos.jpg",
                 createdAt,
                 [("Beige", ["30", "32", "34"]), ("Navy", ["30", "32", "34"])]),
 
@@ -178,7 +178,7 @@ public static class DbInitializer
                 "Linen Wrap Dress",
                 "Lightweight linen wrap dress with adjustable waist tie.",
                 179m,
-                "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600&h=800&fit=crop",
+                "/images/products/linen-wrap-dress.jpg",
                 createdAt,
                 [("White", ["S", "M", "L"]), ("Lavender", ["S", "M"])]),
 
@@ -187,7 +187,7 @@ public static class DbInitializer
                 "Classic Cotton Top",
                 "Soft cotton top with a relaxed silhouette for everyday wear.",
                 89m,
-                "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&h=800&fit=crop",
+                "/images/products/classic-cotton-top.jpg",
                 createdAt,
                 [("White", ["S", "M", "L"]), ("Pink", ["S", "M"])]),
 
@@ -196,47 +196,45 @@ public static class DbInitializer
                 "Kids Graphic Tee",
                 "Soft cotton tee with a playful graphic print for everyday comfort.",
                 59m,
-                "https://images.unsplash.com/photo-1519457431-44ccd924c271?w=600&h=800&fit=crop",
+                "/images/products/kids-graphic-tee.jpg",
                 createdAt,
                 [("Blue", ["S", "M", "L"]), ("Red", ["S", "M"])]));
 
         await context.SaveChangesAsync();
     }
 
-    private static async Task SeedProductImagesAsync(OnlineStoreDbContext context)
-    {
-        var productsNeedingImages = await context.Products
-            .Include(p => p.ProductImages)
-            .Where(p => p.ProductImages.Count == 0 && p.ImageURL != null && p.ImageURL != "")
-            .ToListAsync();
-
-        if (productsNeedingImages.Count == 0)
-            return;
-
-        foreach (var product in productsNeedingImages)
-        {
-            product.ProductImages.Add(new ProductImage
-            {
-                ImageURL = product.ImageURL!,
-                SortOrder = 0,
-                IsPrimary = true
-            });
-        }
-
-        await context.SaveChangesAsync();
-    }
 
     private static async Task SeedAdminUserAsync(OnlineStoreDbContext context)
     {
-        if (await context.Users.AnyAsync())
+        if (await context.Users.AnyAsync(u => u.Email == "admin@gmail.com"))
             return;
 
         context.Users.Add(new User
         {
-            Email = "admin@xivqr.com",
+            Email = "admin@gmail.com",
             PasswordHash = PasswordHelper.HashPassword("Admin@123"),
             FullName = "Store Admin",
             Role = UserRole.Admin,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedMemberUserAsync(OnlineStoreDbContext context)
+    {
+        if (await context.Users.AnyAsync(u => u.Email == "customer@gmail.com"))
+            return;
+
+        context.Users.Add(new User
+        {
+            Email = "customer@gmail.com",
+            PasswordHash = PasswordHelper.HashPassword("Customer@123"),
+            FullName = "Test Member",
+            Phone = "9800000000",
+            Address = "Kathmandu, Nepal",
+            Role = UserRole.Member,
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         });
