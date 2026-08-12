@@ -1,3 +1,4 @@
+using System.Net;
 using OnlineStore.Helpers;
 using OnlineStore.Models;
 using OnlineStore.Repositories;
@@ -263,29 +264,57 @@ public class OrderService(
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
             return;
 
-        var discountLine = order.DiscountAmount > 0
-            ? $"Discount ({order.CouponCode}): -{ProductMapper.FormatPrice(order.DiscountAmount)}\n"
+        var name = WebUtility.HtmlEncode(user.FullName);
+        var orderNumber = WebUtility.HtmlEncode($"#{order.OrderID}");
+        var total = WebUtility.HtmlEncode(ProductMapper.FormatPrice(order.TotalAmount));
+        var payment = WebUtility.HtmlEncode(
+            PaymentMethodHelper.ToDisplay(order.Payment?.PaymentMethod ?? PaymentMethodType.CashOnDelivery));
+        var address = WebUtility.HtmlEncode(order.ShippingAddress).Replace("\n", "<br />", StringComparison.Ordinal);
+
+        var discountRow = order.DiscountAmount > 0
+            ? $"""
+               <tr>
+                 <td style="padding:8px 0;color:#555;">Discount ({WebUtility.HtmlEncode(order.CouponCode)})</td>
+                 <td style="padding:8px 0;text-align:right;color:#555;">-{WebUtility.HtmlEncode(ProductMapper.FormatPrice(order.DiscountAmount))}</td>
+               </tr>
+               """
             : string.Empty;
+
+        var html = $"""
+            <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px;margin:0 auto;">
+              <h1 style="font-size:22px;margin:0 0 16px;">Order confirmed</h1>
+              <p style="margin:0 0 16px;">Hi {name},</p>
+              <p style="margin:0 0 20px;">Thank you for your order with <strong>Urban Attire</strong>.</p>
+              <table style="width:100%;border-collapse:collapse;margin:0 0 20px;">
+                <tr>
+                  <td style="padding:8px 0;color:#555;">Order Number</td>
+                  <td style="padding:8px 0;text-align:right;font-weight:700;">{orderNumber}</td>
+                </tr>
+                {discountRow}
+                <tr>
+                  <td style="padding:8px 0;color:#555;">Total</td>
+                  <td style="padding:8px 0;text-align:right;font-weight:700;">{total}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;color:#555;">Payment</td>
+                  <td style="padding:8px 0;text-align:right;">{payment}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;color:#555;vertical-align:top;">Shipping Address</td>
+                  <td style="padding:8px 0;text-align:right;">{address}</td>
+                </tr>
+              </table>
+              <p style="margin:0 0 8px;">You can track your order status anytime from your account.</p>
+              <p style="margin:24px 0 0;color:#777;">— Urban Attire</p>
+            </div>
+            """;
 
         await SmtpMailHelper.SendAsync(
             configuration,
             logger,
             user.Email,
             $"Urban Attire Order Confirmation #{order.OrderID}",
-            $"""
-            Hi {user.FullName},
-
-            Thank you for your order!
-
-            Order Number: #{order.OrderID}
-            {discountLine}Total: {ProductMapper.FormatPrice(order.TotalAmount)}
-            Payment: {PaymentMethodHelper.ToDisplay(order.Payment?.PaymentMethod ?? PaymentMethodType.CashOnDelivery)}
-            Shipping Address: {order.ShippingAddress}
-
-            You can track your order status anytime from your account.
-
-            — Urban Attire
-            """,
+            html,
             cancellationToken);
     }
 

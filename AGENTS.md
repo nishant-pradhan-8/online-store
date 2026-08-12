@@ -7,7 +7,7 @@
 
 ## Project Overview
 
-**Application Name:** ElevenStore (UI brand: XIV QR)
+**Application Name:** ElevenStore (UI brand: Urban Attire)
 **Type:** Mobile Web Application — Online Clothing Shop
 **Technology Stack:** ASP.NET Core MVC 10, C#, SQL Server, Entity Framework Core, Razor Views, HTML5, CSS3, JavaScript
 **Target:** Mobile browser on any device; must also work on desktop browsers (Chrome, Edge, Firefox, Opera)

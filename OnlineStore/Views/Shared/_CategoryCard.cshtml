@@ -1,6 +1,10 @@
 @model OnlineStore.ViewModels.CategoryCardViewModel
 
-<a href="#" class="category-card" aria-label="Shop @Model.Name">
+<a asp-controller="Products"
+   asp-action="Index"
+   asp-route-category="@Model.CategoryId"
+   class="category-card"
+   aria-label="Shop @Model.Name">
     <div class="category-card__image-wrap">
         <img class="category-card__image" src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" />
     </div>

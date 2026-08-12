@@ -11,7 +11,8 @@ public static class SmtpMailHelper
         string to,
         string subject,
         string body,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool isBodyHtml = true)
     {
         var host = configuration["Smtp:Host"];
         if (string.IsNullOrWhiteSpace(host))
@@ -41,7 +42,7 @@ public static class SmtpMailHelper
                 From = new MailAddress(fromAddress, fromName),
                 Subject = subject,
                 Body = body,
-                IsBodyHtml = false
+                IsBodyHtml = isBodyHtml
             };
             message.To.Add(to);
 

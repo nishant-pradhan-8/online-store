@@ -23,7 +23,7 @@ public class CartController(ICartService cartService) : Controller
         if (!ModelState.IsValid)
         {
             TempData["ErrorMessage"] = "Please select a size and color before adding to cart.";
-            return RedirectToAction("Detail", "Products", new { id = model.ProductId });
+            return RedirectBack(model.ProductId);
         }
 
         var userId = SessionHelper.GetUserId(HttpContext)!.Value;
@@ -32,10 +32,7 @@ public class CartController(ICartService cartService) : Controller
         TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
             result.Success ? "Item added to your bag." : result.ErrorMessage;
 
-        if (!result.Success)
-            return RedirectToAction("Detail", "Products", new { id = model.ProductId });
-
-        return RedirectToAction(nameof(Index));
+        return RedirectBack(model.ProductId);
     }
 
     [HttpPost]
@@ -68,5 +65,20 @@ public class CartController(ICartService cartService) : Controller
             result.Success ? "Item removed from your bag." : result.ErrorMessage;
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private IActionResult RedirectBack(int productId)
+    {
+        var referer = Request.Headers.Referer.ToString();
+        if (!string.IsNullOrWhiteSpace(referer)
+            && Uri.TryCreate(referer, UriKind.Absolute, out var uri)
+            && string.Equals(uri.Host, Request.Host.Host, StringComparison.OrdinalIgnoreCase))
+        {
+            var localUrl = uri.PathAndQuery;
+            if (Url.IsLocalUrl(localUrl))
+                return LocalRedirect(localUrl);
+        }
+
+        return RedirectToAction("Detail", "Products", new { id = productId });
     }
 }
