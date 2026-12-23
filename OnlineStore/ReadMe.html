@@ -288,7 +288,27 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
         placeholders only.
       </p>
 
-      <h3>2.5 SMTP (optional — order confirmation email)</h3>
+      <h3>2.5 Stripe test keys (card checkout demo)</h3>
+      <p>
+        Card checkout uses Stripe test mode. If you cannot register a Stripe
+        account, install the Stripe CLI and create a claimable sandbox:
+      </p>
+      <pre>
+stripe sandbox create --from-git --non-interactive</pre>
+      <p>
+        Then store the returned test keys with User Secrets. A Dashboard test
+        account also works: copy the publishable and secret keys from
+        Developers → API keys.
+      </p>
+      <pre>
+dotnet user-secrets set "Stripe:PublishableKey" "pk_test_..."
+dotnet user-secrets set "Stripe:SecretKey" "sk_test_..."</pre>
+      <p>
+        Use card <code>4242 4242 4242 4242</code> with any future expiry and any
+        CVC for a successful test payment. Never commit live Stripe keys.
+      </p>
+
+      <h3>2.6 SMTP (optional — order confirmation email)</h3>
       <p>
         Set SMTP credentials via User Secrets (recommended) or environment
         variables:
@@ -303,7 +323,7 @@ dotnet user-secrets set "Smtp:Password" "your-mailtrap-password"</pre
         still complete; email sending is skipped/logged.
       </p>
 
-      <h3>2.6 Database migrations</h3>
+      <h3>2.7 Database migrations</h3>
       <p>
         On startup, the app calls <code>DbInitializer.InitializeAsync</code>,
         which runs <code>MigrateAsync()</code> and seeds sample data. You can
@@ -314,7 +334,7 @@ cd OnlineStore
 dotnet ef database update</pre
       >
 
-      <h3>2.7 Run the application</h3>
+      <h3>2.8 Run the application</h3>
       <pre>
 cd OnlineStore
 dotnet run</pre
@@ -333,7 +353,7 @@ dotnet run</pre
           General feedback
         </li>
         <li>
-          <strong>Member:</strong> Cart, Checkout (coupons), Orders
+          <strong>Member:</strong> Cart, Checkout (coupons, Stripe test card), Orders
           history/status, Profile, Wishlist, Reviews
         </li>
         <li>

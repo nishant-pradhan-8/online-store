@@ -17,11 +17,15 @@ const syncPaymentPanels = () => {
     selected instanceof HTMLInputElement ? selected.value : '';
 
   const isCod = method === 'Cash on Delivery';
+  const isStripe = method === 'Stripe';
+  const isWallet = !isCod && !isStripe;
   const codNote = document.getElementById('checkout-cod-note');
   const walletNote = document.getElementById('checkout-wallet-note');
+  const stripeNote = document.getElementById('checkout-stripe-note');
 
   if (codNote instanceof HTMLElement) codNote.hidden = !isCod;
-  if (walletNote instanceof HTMLElement) walletNote.hidden = isCod;
+  if (walletNote instanceof HTMLElement) walletNote.hidden = !isWallet;
+  if (stripeNote instanceof HTMLElement) stripeNote.hidden = !isStripe;
 
   syncPaymentSelection();
 };

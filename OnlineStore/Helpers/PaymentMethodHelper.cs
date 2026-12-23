@@ -10,6 +10,7 @@ public static class PaymentMethodHelper
         PaymentMethodType.Esewa => "Esewa",
         PaymentMethodType.Khalti => "Khalti",
         PaymentMethodType.ConnectIps => "Connect IPS",
+        PaymentMethodType.Stripe => "Stripe",
         _ => method.ToString()
     };
 
@@ -47,6 +48,13 @@ public static class PaymentMethodHelper
             || normalized.Equals(nameof(PaymentMethodType.ConnectIps), StringComparison.OrdinalIgnoreCase))
         {
             method = PaymentMethodType.ConnectIps;
+            return true;
+        }
+
+        if (normalized.Equals("Stripe", StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals(nameof(PaymentMethodType.Stripe), StringComparison.OrdinalIgnoreCase))
+        {
+            method = PaymentMethodType.Stripe;
             return true;
         }
 

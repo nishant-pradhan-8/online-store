@@ -48,8 +48,55 @@ public class OrdersController(IOrderService orderService) : Controller
             return await RedisplayCheckoutAsync(userId, model, cancellationToken);
         }
 
+        if (result.RequiresStripePayment)
+            return RedirectToAction(nameof(Pay), new { id = result.OrderId });
+
         TempData["SuccessMessage"] = "Your order has been placed successfully.";
         return RedirectToAction(nameof(Confirmation), new { id = result.OrderId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Pay(int id, CancellationToken cancellationToken)
+    {
+        var userId = SessionHelper.GetUserId(HttpContext)!.Value;
+        var model = await orderService.GetStripePayAsync(userId, id, cancellationToken);
+
+        if (model is null)
+        {
+            var confirmation = await orderService.GetConfirmationAsync(userId, id, cancellationToken);
+            if (confirmation is not null)
+                return RedirectToAction(nameof(Confirmation), new { id });
+
+            TempData["ErrorMessage"] = "Order not found.";
+            return RedirectToAction(nameof(History));
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmStripePayment(
+        ConfirmStripePaymentViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = SessionHelper.GetUserId(HttpContext)!.Value;
+
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] = "Unable to confirm payment.";
+            return RedirectToAction(nameof(Pay), new { id = model.OrderId });
+        }
+
+        var result = await orderService.ConfirmStripePaymentAsync(userId, model, cancellationToken);
+        if (!result.Success)
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to confirm payment.";
+            return RedirectToAction(nameof(Pay), new { id = model.OrderId });
+        }
+
+        TempData["SuccessMessage"] = "Your order has been placed successfully.";
+        return RedirectToAction(nameof(Confirmation), new { id = model.OrderId });
     }
 
     private async Task<IActionResult> RedisplayCheckoutAsync(

@@ -900,6 +900,11 @@ public class AdminService(
                 {
                     Value = 3,
                     Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps)
+                },
+                new AdminSelectOptionViewModel
+                {
+                    Value = 4,
+                    Label = PaymentMethodHelper.ToDisplay(PaymentMethodType.Stripe)
                 }
             ],
             Payments = payments.Select(MapPaymentRow).ToList()

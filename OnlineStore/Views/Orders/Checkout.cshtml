@@ -18,7 +18,7 @@
         </nav>
 
         <h1 class="orders-page__title">Checkout</h1>
-        <p class="checkout-page__lead">Review your details and place your order. Payment is simulated — no real charge.</p>
+        <p class="checkout-page__lead">Review your details and place your order. Stripe uses test mode. Wallet methods stay simulated.</p>
 
         <div class="checkout-layout">
             <form asp-action="Checkout" method="post" class="checkout-form" id="checkout-form" novalidate>
@@ -95,8 +95,15 @@
 
                     <div id="checkout-wallet-note"
                          class="checkout-alt-payment"
-                         @(string.Equals(Model.PaymentMethod, "Cash on Delivery", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
+                         @(string.Equals(Model.PaymentMethod, "Cash on Delivery", StringComparison.OrdinalIgnoreCase)
+                           || string.Equals(Model.PaymentMethod, "Stripe", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
                         <p>You will complete a simulated wallet confirmation after placing the order. No real payment provider is contacted.</p>
+                    </div>
+
+                    <div id="checkout-stripe-note"
+                         class="checkout-alt-payment"
+                         @(!string.Equals(Model.PaymentMethod, "Stripe", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
+                        <p>You will enter card details on the next page with Stripe Payment Element. Use Stripe test cards only.</p>
                     </div>
                 </section>
 
@@ -164,7 +171,7 @@
                     </div>
                 </dl>
 
-                <p class="checkout-summary__trust">Secure checkout · Demo payment</p>
+                <p class="checkout-summary__trust">Secure checkout · Stripe test mode</p>
             </aside>
         </div>
     </div>

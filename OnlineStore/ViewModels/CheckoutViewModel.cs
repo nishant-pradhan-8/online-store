@@ -87,6 +87,13 @@ public class CheckoutViewModel : IValidatableObject
             Label = "Connect IPS",
             LogoUrl = "/images/payment/connect-ips.svg",
             LogoAlt = "Connect IPS"
+        },
+        new()
+        {
+            Value = PaymentMethodHelper.ToDisplay(PaymentMethodType.Stripe),
+            Label = "Stripe",
+            LogoUrl = "/images/payment/stripe.svg",
+            LogoAlt = "Stripe"
         }
     ];
 

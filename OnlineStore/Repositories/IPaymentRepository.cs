@@ -9,4 +9,8 @@ public interface IPaymentRepository
         string? status = null,
         string? method = null,
         CancellationToken cancellationToken = default);
+
+    Task<Payment?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken = default);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

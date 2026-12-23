@@ -47,4 +47,10 @@ public class PaymentRepository(OnlineStoreDbContext context) : IPaymentRepositor
             .ThenByDescending(p => p.PaymentID)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<Payment?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken = default) =>
+        context.Payments.FirstOrDefaultAsync(p => p.OrderID == orderId, cancellationToken);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        context.SaveChangesAsync(cancellationToken);
 }
