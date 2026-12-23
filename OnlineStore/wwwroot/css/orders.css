@@ -403,7 +403,7 @@
 
 @media (min-width: 640px) {
   .checkout-payment-logos {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -483,6 +483,13 @@
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
+}
+
+.stripe-payment-element {
+  margin: 8px 0 20px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+  background: var(--white);
 }
 
 .checkout-submit {

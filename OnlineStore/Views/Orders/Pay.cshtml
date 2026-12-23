@@ -1,0 +1,85 @@
+@model StripePayViewModel
+@{
+    ViewData["Title"] = "Pay with Stripe";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<div class="orders-page checkout-page">
+    <div class="orders-page__inner">
+        <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Orders" asp-action="History">Orders</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Pay</span>
+        </nav>
+
+        <h1 class="orders-page__title">Pay with Stripe</h1>
+        <p class="checkout-page__lead">Complete card payment for order <strong>@Model.OrderNumber</strong>. Test cards only, no live charge.</p>
+
+        <div class="checkout-layout">
+            <section class="checkout-form" aria-labelledby="stripe-pay-heading">
+                <h2 class="checkout-section__title" id="stripe-pay-heading">Card details</h2>
+
+                @if (!Model.IsConfigured)
+                {
+                    <div class="checkout-alt-payment">
+                        <p>Stripe keys are missing. Add <code>Stripe:PublishableKey</code> and <code>Stripe:SecretKey</code> with User Secrets, then reload this page.</p>
+                    </div>
+                }
+                else
+                {
+                    <form id="stripe-pay-form"
+                          asp-action="ConfirmStripePayment"
+                          method="post"
+                          data-publishable-key="@Model.PublishableKey"
+                          data-client-secret="@Model.ClientSecret">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="OrderId" />
+                        <input type="hidden" asp-for="PaymentIntentId" />
+
+                        <div id="payment-element" class="stripe-payment-element"></div>
+                        <p id="stripe-pay-error" class="field-validation-error" role="alert" hidden></p>
+
+                        <button type="submit" class="checkout-submit" id="stripe-pay-submit">Pay @Model.TotalDisplay</button>
+                    </form>
+                }
+            </section>
+
+            <aside class="checkout-summary" aria-label="Order summary">
+                <h2 class="checkout-section__title">Order Summary</h2>
+                <ul class="checkout-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li class="checkout-item">
+                            <img src="@item.ImageUrl" alt="@item.ImageAlt" width="56" height="70" loading="lazy" />
+                            <div>
+                                <p class="checkout-item__name">@item.ProductName</p>
+                                <p class="checkout-item__meta">@item.ColorName · Size @item.Size · Qty @item.Quantity</p>
+                            </div>
+                            <span>@item.UnitPriceDisplay</span>
+                        </li>
+                    }
+                </ul>
+                <dl class="checkout-totals">
+                    <div class="checkout-totals__total">
+                        <dt>Total</dt>
+                        <dd>@Model.TotalDisplay</dd>
+                    </div>
+                </dl>
+                <p class="checkout-summary__trust">Stripe test Payment Element</p>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (Model.IsConfigured)
+    {
+        <script src="https://js.stripe.com/v3/"></script>
+        <script src="~/js/stripe-pay.js" type="module" asp-append-version="true"></script>
+    }
+}

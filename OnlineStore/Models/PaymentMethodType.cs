@@ -5,5 +5,6 @@ public enum PaymentMethodType
     CashOnDelivery,
     Esewa,
     Khalti,
-    ConnectIps
+    ConnectIps,
+    Stripe
 }

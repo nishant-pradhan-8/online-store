@@ -9,9 +9,16 @@ public interface IOrderService
         string? couponCode = null,
         CancellationToken cancellationToken = default);
 
-    Task<(bool Success, int? OrderId, string? ErrorMessage)> PlaceOrderAsync(
+    Task<(bool Success, int? OrderId, string? ErrorMessage, bool RequiresStripePayment)> PlaceOrderAsync(
         int userId,
         CheckoutViewModel model,
+        CancellationToken cancellationToken = default);
+
+    Task<StripePayViewModel?> GetStripePayAsync(int userId, int orderId, CancellationToken cancellationToken = default);
+
+    Task<(bool Success, string? ErrorMessage)> ConfirmStripePaymentAsync(
+        int userId,
+        ConfirmStripePaymentViewModel model,
         CancellationToken cancellationToken = default);
 
     Task<OrderConfirmationViewModel?> GetConfirmationAsync(int userId, int orderId, CancellationToken cancellationToken = default);

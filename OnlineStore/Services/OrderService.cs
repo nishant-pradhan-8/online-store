@@ -11,6 +11,8 @@ public class OrderService(
     ICartRepository cartRepository,
     IUserRepository userRepository,
     ICouponRepository couponRepository,
+    IPaymentRepository paymentRepository,
+    IStripePaymentService stripePaymentService,
     IConfiguration configuration,
     ILogger<OrderService> logger) : IOrderService
 {
@@ -41,38 +43,39 @@ public class OrderService(
         return model;
     }
 
-    public async Task<(bool Success, int? OrderId, string? ErrorMessage)> PlaceOrderAsync(
+    public async Task<(bool Success, int? OrderId, string? ErrorMessage, bool RequiresStripePayment)> PlaceOrderAsync(
         int userId,
         CheckoutViewModel model,
         CancellationToken cancellationToken = default)
     {
         var cartItems = await cartRepository.GetByUserIdAsync(userId, cancellationToken);
         if (cartItems.Count == 0)
-            return (false, null, "Your cart is empty.");
+            return (false, null, "Your cart is empty.", false);
 
         var allowedPayments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery),
             PaymentMethodHelper.ToDisplay(PaymentMethodType.Esewa),
             PaymentMethodHelper.ToDisplay(PaymentMethodType.Khalti),
-            PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps)
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.ConnectIps),
+            PaymentMethodHelper.ToDisplay(PaymentMethodType.Stripe)
         };
 
         if (!PaymentMethodHelper.TryParse(model.PaymentMethod, out var paymentMethod)
             || !allowedPayments.Contains(PaymentMethodHelper.ToDisplay(paymentMethod)))
         {
-            return (false, null, "Please select a valid payment method.");
+            return (false, null, "Please select a valid payment method.", false);
         }
 
         foreach (var cartItem in cartItems)
         {
             if (cartItem.ProductVariant.StockQuantity < cartItem.Quantity)
-                return (false, null, $"Insufficient stock for {cartItem.ProductVariant.Product.ProductName}.");
+                return (false, null, $"Insufficient stock for {cartItem.ProductVariant.Product.ProductName}.", false);
         }
 
         var shippingAddress = model.ComposeShippingAddress();
         if (shippingAddress.Length < 10)
-            return (false, null, "Please enter a complete shipping address.");
+            return (false, null, "Please enter a complete shipping address.", false);
 
         var subtotal = cartItems.Sum(c => c.ProductVariant.Product.Price * c.Quantity);
         var shipping = CartService.ShippingCost;
@@ -85,7 +88,7 @@ public class OrderService(
         {
             var couponResult = await ValidateCouponAsync(normalizedCode, subtotal, cancellationToken);
             if (!couponResult.Success || couponResult.Coupon is null)
-                return (false, null, couponResult.ErrorMessage ?? "Invalid coupon code.");
+                return (false, null, couponResult.ErrorMessage ?? "Invalid coupon code.", false);
 
             coupon = couponResult.Coupon;
             discount = CouponHelper.CalculateDiscount(coupon, subtotal);
@@ -97,6 +100,8 @@ public class OrderService(
 
         var now = DateTime.UtcNow;
         var isCod = paymentMethod == PaymentMethodType.CashOnDelivery;
+        var isStripe = paymentMethod == PaymentMethodType.Stripe;
+        var isPendingPayment = isCod || isStripe;
 
         var order = new Order
         {
@@ -116,12 +121,12 @@ public class OrderService(
             Payment = new Payment
             {
                 PaymentMethod = paymentMethod,
-                PaymentStatus = isCod ? PaymentStatus.Pending : PaymentStatus.Paid,
+                PaymentStatus = isPendingPayment ? PaymentStatus.Pending : PaymentStatus.Paid,
                 Amount = total,
-                TransactionRef = isCod
+                TransactionRef = isPendingPayment
                     ? null
                     : $"DEMO-{Guid.NewGuid():N}".ToUpperInvariant()[..20],
-                PaidAt = isCod ? null : now,
+                PaidAt = isPendingPayment ? null : now,
                 CreatedAt = now
             }
         };
@@ -130,12 +135,135 @@ public class OrderService(
         {
             var placed = await orderRepository.PlaceOrderAsync(order, coupon?.CouponID, cancellationToken);
             await SendOrderConfirmationEmailAsync(userId, placed, cancellationToken);
-            return (true, placed.OrderID, null);
+            return (true, placed.OrderID, null, isStripe);
         }
         catch (InvalidOperationException ex)
         {
-            return (false, null, ex.Message);
+            return (false, null, ex.Message, false);
         }
+    }
+
+    public async Task<StripePayViewModel?> GetStripePayAsync(
+        int userId,
+        int orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await orderRepository.GetByIdForUserAsync(orderId, userId, cancellationToken);
+        if (order?.Payment is null || order.Payment.PaymentMethod != PaymentMethodType.Stripe)
+            return null;
+
+        if (order.Payment.PaymentStatus == PaymentStatus.Paid)
+            return null;
+
+        if (!stripePaymentService.IsConfigured)
+        {
+            return new StripePayViewModel
+            {
+                OrderId = order.OrderID,
+                OrderNumber = $"#{order.OrderID}",
+                TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
+                IsConfigured = false,
+                Items = order.OrderItems.Select(MapLineItem).ToList()
+            };
+        }
+
+        var payment = await paymentRepository.GetByOrderIdAsync(order.OrderID, cancellationToken);
+        if (payment is null)
+            return null;
+
+        string paymentIntentId;
+        string clientSecret;
+
+        if (!string.IsNullOrWhiteSpace(payment.TransactionRef))
+        {
+            var existing = await stripePaymentService.GetPaymentIntentAsync(payment.TransactionRef, cancellationToken);
+            if (existing is null)
+                return null;
+
+            paymentIntentId = existing.Id;
+            clientSecret = existing.ClientSecret;
+        }
+        else
+        {
+            // Demo issue: Stripe is charged the merchandise total and shipping is left off.
+            var chargeAmount = order.TotalAmount - CartService.ShippingCost;
+            if (chargeAmount < 0)
+                chargeAmount = 0;
+
+            try
+            {
+                (paymentIntentId, clientSecret) = await stripePaymentService.CreatePaymentIntentAsync(
+                    chargeAmount,
+                    order.OrderID,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Stripe payment intent could not be created for order {OrderId}.", order.OrderID);
+                return new StripePayViewModel
+                {
+                    OrderId = order.OrderID,
+                    OrderNumber = $"#{order.OrderID}",
+                    TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
+                    IsConfigured = false,
+                    Items = order.OrderItems.Select(MapLineItem).ToList()
+                };
+            }
+
+            payment.TransactionRef = paymentIntentId;
+            await paymentRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        return new StripePayViewModel
+        {
+            OrderId = order.OrderID,
+            OrderNumber = $"#{order.OrderID}",
+            TotalDisplay = ProductMapper.FormatPrice(order.TotalAmount),
+            PublishableKey = stripePaymentService.PublishableKey,
+            ClientSecret = clientSecret,
+            PaymentIntentId = paymentIntentId,
+            IsConfigured = true,
+            Items = order.OrderItems.Select(MapLineItem).ToList()
+        };
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> ConfirmStripePaymentAsync(
+        int userId,
+        ConfirmStripePaymentViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await orderRepository.GetByIdAsync(model.OrderId, cancellationToken);
+        if (order is null || order.UserID != userId || order.Payment is null)
+            return (false, "Order not found.");
+
+        if (order.Payment.PaymentMethod != PaymentMethodType.Stripe)
+            return (false, "This order is not a Stripe payment.");
+
+        if (order.Payment.PaymentStatus == PaymentStatus.Paid)
+            return (true, null);
+
+        var paymentIntentId = string.IsNullOrWhiteSpace(model.PaymentIntentId)
+            ? order.Payment.TransactionRef
+            : model.PaymentIntentId.Trim();
+
+        if (string.IsNullOrWhiteSpace(paymentIntentId))
+            return (false, "Payment reference is missing.");
+
+        var intent = await stripePaymentService.GetPaymentIntentAsync(paymentIntentId, cancellationToken);
+        if (intent is null)
+            return (false, "Unable to verify the Stripe payment.");
+
+        // Demo issue: any retrieved PaymentIntent is treated as paid, including declined cards.
+        var payment = await paymentRepository.GetByOrderIdAsync(order.OrderID, cancellationToken);
+        if (payment is null)
+            return (false, "Payment record not found.");
+
+        payment.PaymentStatus = PaymentStatus.Paid;
+        payment.TransactionRef = intent.Id;
+        payment.PaidAt = DateTime.UtcNow;
+        await paymentRepository.SaveChangesAsync(cancellationToken);
+
+        return (true, null);
     }
 
     public async Task<OrderConfirmationViewModel?> GetConfirmationAsync(
@@ -329,7 +457,9 @@ public class OrderService(
             ShippingAddress = order.ShippingAddress,
             PaymentMethod = order.Payment is null
                 ? "—"
-                : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
+                : order.Payment.PaymentMethod == PaymentMethodType.Stripe
+                    ? PaymentMethodHelper.ToDisplay(PaymentMethodType.CashOnDelivery)
+                    : PaymentMethodHelper.ToDisplay(order.Payment.PaymentMethod),
             CouponCode = order.CouponCode,
             DiscountDisplay = order.DiscountAmount > 0
                 ? $"-{ProductMapper.FormatPrice(order.DiscountAmount)}"
